@@ -373,8 +373,11 @@ function orderedStudentOffices(offices) {
 }
 
 function renderStudentDashboard(data) {
-  el("st-dash-subtitle").textContent =
-    `${data.full_name} (${data.student_id}) · ${data.program_name} · Year ${data.year_level}`;
+  el("st-dash-subtitle").textContent = "Your clearance status and office sign-off progress.";
+  el("st-card-avatar").textContent = getInitials(data.full_name, "S");
+  el("st-card-name").textContent = data.full_name;
+  el("st-card-id").textContent = data.student_id;
+  el("st-card-meta").textContent = `${data.program_name} · Year ${data.year_level}`;
 
   const offices = orderedStudentOffices(data.offices);
   const prereqsCleared = offices
@@ -1433,6 +1436,15 @@ function renderAccountView() {
   updateThemeButtonLabel();
 }
 
+let deferredInstallPrompt = null;
+
+function updateInstallButtonVisibility() {
+  const installBtn = el("install-app-btn");
+  if (!installBtn) return;
+  const canInstall = state.user?.role === "student" && Boolean(deferredInstallPrompt);
+  installBtn.classList.toggle("hidden", !canInstall);
+}
+
 /* -------------------------------------------------------------------------- */
 /* Auth Lifecycle                                                             */
 /* -------------------------------------------------------------------------- */
@@ -1497,6 +1509,7 @@ async function enterWorkspace() {
   el("office-filter-group").classList.toggle("hidden", !isAdmin);
   el("registrar-export-group").classList.toggle("hidden", !canExportOrBulletin);
   el("open-osa-modal-btn").classList.toggle("hidden", !isOsa);
+  updateInstallButtonVisibility();
 
   if (isStudent) {
     await switchView("view-student-dashboard");
@@ -1529,23 +1542,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     navigator.serviceWorker.register("/sw.js").catch(() => {});
   }
 
-  let deferredInstallPrompt = null;
   const installBtn = el("install-app-btn");
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
-    if (installBtn) installBtn.classList.remove("hidden");
+    updateInstallButtonVisibility();
   });
   window.addEventListener("appinstalled", () => {
     deferredInstallPrompt = null;
-    if (installBtn) installBtn.classList.add("hidden");
+    updateInstallButtonVisibility();
   });
   installBtn?.addEventListener("click", async () => {
-    if (!deferredInstallPrompt) return;
+    if (state.user?.role !== "student" || !deferredInstallPrompt) return;
     deferredInstallPrompt.prompt();
     await deferredInstallPrompt.userChoice.catch(() => {});
     deferredInstallPrompt = null;
-    installBtn.classList.add("hidden");
+    updateInstallButtonVisibility();
   });
 
   window.addEventListener("storage", (e) => {
