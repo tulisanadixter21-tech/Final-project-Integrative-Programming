@@ -362,19 +362,30 @@ async function loadStudentData() {
   await renderStudentDocuments();
 }
 
+const STUDENT_OFFICE_ORDER = ["library", "accounting", "student_affairs", "registrar"];
+
+function orderedStudentOffices(offices) {
+  return [...(offices || [])].sort((a, b) => {
+    const ia = STUDENT_OFFICE_ORDER.indexOf(a.office);
+    const ib = STUDENT_OFFICE_ORDER.indexOf(b.office);
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+}
+
 function renderStudentDashboard(data) {
   el("st-dash-subtitle").textContent =
     `${data.full_name} (${data.student_id}) · ${data.program_name} · Year ${data.year_level}`;
 
-  const clearedCount = data.offices.filter((o) => o.status === "CLEARED").length;
-  el("st-progress-pill").textContent = `${clearedCount} of ${data.offices.length} Offices Cleared`;
+  const offices = orderedStudentOffices(data.offices);
+  const clearedCount = offices.filter((o) => o.status === "CLEARED").length;
+  el("st-progress-pill").textContent = `${clearedCount} of ${offices.length} Offices Cleared`;
   const ov = el("st-overall-badge");
   ov.textContent = data.overall_status;
   ov.className = data.overall_status === "CLEARED" ? "badge badge-cleared" : "badge badge-hold";
 
   const stepper = el("st-stepper");
   stepper.replaceChildren();
-  data.offices.forEach((off, idx) => {
+  offices.forEach((off, idx) => {
     const done = off.status === "CLEARED";
     const node = document.createElement("div");
     node.className = `step-node ${done ? "done" : "blocked"}`;
@@ -396,7 +407,7 @@ function renderStudentDashboard(data) {
 
   const blockerBox = el("st-blocker-box");
   blockerBox.replaceChildren();
-  const held = data.offices.filter((o) => o.status !== "CLEARED");
+  const held = offices.filter((o) => o.status !== "CLEARED");
   if (held.length === 0) {
     blockerBox.className = "blocker-banner all-clear";
     const h = document.createElement("strong");
@@ -435,7 +446,7 @@ function renderStudentClearance(data) {
 
   const cardsWrap = el("st-offices-cards");
   cardsWrap.replaceChildren();
-  for (const off of data.offices) {
+  for (const off of orderedStudentOffices(data.offices)) {
     const card = document.createElement("article");
     card.className = `office-card ${off.status === "CLEARED" ? "is-cleared" : "is-hold"}`;
     const top = document.createElement("div");
