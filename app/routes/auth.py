@@ -37,6 +37,7 @@ class LoginRequest(BaseModel):
 
 class QuickLoginRequest(BaseModel):
     preset: str
+    program_code: Optional[str] = None
 
 
 class ChangePasswordRequest(BaseModel):
@@ -72,16 +73,22 @@ def _build_login_response(user: sqlite3.Row, settings: Settings) -> dict:
 
 
 def _find_quick_student_user(
-    conn: sqlite3.Connection, want_cleared: bool, seed_pw: str
+    conn: sqlite3.Connection,
+    want_cleared: bool,
+    seed_pw: str,
+    program_code: Optional[str] = None,
 ) -> Optional[sqlite3.Row]:
     summaries = list_all_clearances(conn)
     if not want_cleared:
         # Prefer an ENROLLED student on HOLD so office holds are clearly illustrated, then fallback.
         summaries.sort(key=lambda s: 0 if s.get("registrar_status") == "ENROLLED" else 1)
 
+    clean_prog = (program_code or "").strip().upper()
     target_status = "CLEARED" if want_cleared else "HOLD"
     for summary in summaries:
         if summary["overall_status"] != target_status:
+            continue
+        if clean_prog and str(summary.get("program_code", "")).upper() != clean_prog:
             continue
         user = conn.execute(
             "SELECT * FROM users WHERE username = ? AND role = 'student'",
@@ -140,7 +147,10 @@ def quick_login(
         ).fetchone()
     else:
         user = _find_quick_student_user(
-            conn, want_cleared=(preset == "student_cleared"), seed_pw=seed_pw
+            conn,
+            want_cleared=(preset == "student_cleared"),
+            seed_pw=seed_pw,
+            program_code=body.program_code,
         )
 
     if user is None:

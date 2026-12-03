@@ -1630,9 +1630,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       errBox.classList.add("hidden");
       setLoginControlsDisabled(true);
       try {
+        const payload = { preset: quickBtn.dataset.quickPreset };
+        if (payload.preset === "student_hold") {
+          const prog = el("quick-hold-course")?.value || "";
+          if (prog) payload.program_code = prog;
+        }
         const data = await apiFetch("/api/auth/quick-login", {
           method: "POST",
-          body: JSON.stringify({ preset: quickBtn.dataset.quickPreset }),
+          body: JSON.stringify(payload),
         });
         await completeAuthSession(data);
       } catch (err) {

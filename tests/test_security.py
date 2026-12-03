@@ -264,6 +264,14 @@ def test_quick_login_presets_and_controls(client, seeded_db, monkeypatch):
         assert r.json()["user"]["role"] == "staff"
         assert r.json()["user"]["office"] == office
 
+    # Course-filtered not-cleared student quick sign-in
+    it_hold = client.post("/api/auth/quick-login", json={"preset": "student_hold", "program_code": "IT"})
+    assert it_hold.status_code == 200
+    it_me = client.get("/api/clearance/me", headers={"Authorization": f"Bearer {it_hold.json()['access_token']}"})
+    assert it_me.status_code == 200
+    assert it_me.json()["program_code"] == "IT"
+    assert it_me.json()["overall_status"] == "HOLD"
+
     # If a staff account changes its password, quick sign-in stops working for it
     lib_tok = _login(client, "lib_staff")
     client.post(
