@@ -226,14 +226,22 @@ function initDialogs() {
 /* -------------------------------------------------------------------------- */
 /* Charts (Staff & Admin Only)                                                */
 /* -------------------------------------------------------------------------- */
-function setDonutArc(circleId, textId, pct, radius) {
+function setDonutSegments(total, segments) {
+  const radius = 45;
   const circ = 2 * Math.PI * radius;
-  const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
-  const filled = (clamped / 100) * circ;
-  const arc = el(circleId);
-  if (arc) arc.setAttribute("stroke-dasharray", `${filled.toFixed(1)} ${circ.toFixed(1)}`);
-  const txt = el(textId);
-  if (txt) txt.textContent = `${clamped.toFixed(0)}%`;
+  let offset = 0;
+  for (const seg of segments) {
+    const arc = el(seg.id);
+    if (!arc) continue;
+    const len = total > 0 ? (Math.max(0, seg.count) / total) * circ : 0;
+    arc.setAttribute("stroke-dasharray", `${len.toFixed(2)} ${circ.toFixed(2)}`);
+    arc.setAttribute("stroke-dashoffset", `${(-offset).toFixed(2)}`);
+    offset += len;
+  }
+  const txt = el("dash-donut-pct");
+  if (txt) txt.textContent = String(total || 0);
+  const sub = el("dash-donut-sub");
+  if (sub) sub.textContent = "STUDENTS";
 }
 
 function renderBarList(containerId, items) {
@@ -593,14 +601,29 @@ async function loadAnalyticsView() {
 
   el("activity-card").classList.toggle("hidden", !isAdmin);
 
-  setDonutArc("dash-donut-arc", "dash-donut-pct", data.clearance_rate_pct, 45);
+  const total = Number(data.total_students) || 0;
+  const clearedCount = Number(data.overall_cleared) || 0;
+  const showLoaSlice = (isAdmin || scopeOffice === "registrar") && (Number(data.loa_count) || 0) > 0;
+  const loaCount = showLoaSlice ? Math.min(Number(data.loa_count) || 0, Math.max(0, total - clearedCount)) : 0;
+  const holdCount = Math.max(0, total - clearedCount - loaCount);
+  const pctOf = (n) => (total > 0 ? ((n / total) * 100).toFixed(1) : "0.0");
+
+  setDonutSegments(total, [
+    { id: "dash-donut-arc", count: clearedCount },
+    { id: "dash-donut-hold-arc", count: holdCount },
+    { id: "dash-donut-loa-arc", count: loaCount },
+  ]);
+
   const legend = el("dash-donut-legend");
   legend.replaceChildren();
-  [
-    { color: "var(--ok)", text: `Cleared: ${data.overall_cleared} (${data.clearance_rate_pct}%)` },
-    { color: "var(--hold)", text: `On Hold: ${data.overall_hold} (${(100 - data.clearance_rate_pct).toFixed(1)}%)` },
-    { color: "var(--info)", text: `Due Date: ${data.deadline.deadline_date}` },
-  ].forEach((it) => {
+  const legendItems = [
+    { color: "var(--ok)", text: `Cleared: ${clearedCount} (${pctOf(clearedCount)}%)` },
+    { color: "var(--hold)", text: `On Hold: ${holdCount} (${pctOf(holdCount)}%)` },
+  ];
+  if (showLoaSlice) {
+    legendItems.push({ color: "var(--info)", text: `LOA: ${loaCount} (${pctOf(loaCount)}%)` });
+  }
+  legendItems.forEach((it) => {
     const row = document.createElement("div");
     row.className = "legend-item";
     const sw = document.createElement("span");
@@ -821,7 +844,7 @@ async function loadStaffRoster() {
     const meta = MODULE_META[staffOffice];
     el("roster-heading").textContent = meta?.rosterHeading || "Office Clearance Queue";
     el("roster-scope-note").textContent =
-      `Strict ${OFFICE_NAMES[staffOffice] || staffOffice} Module — other offices' balances and remarks are hidden.`;
+      `${OFFICE_NAMES[staffOffice] || staffOffice} clearance queue.`;
   } else {
     el("roster-heading").textContent = "Campus Student Clearance Roster";
     el("roster-scope-note").textContent =
@@ -926,17 +949,17 @@ async function loadOfficeToolView() {
   el("tool-panel-registrar").classList.toggle("hidden", !isReg);
 
   if (isLib) {
-    el("office-tool-heading").textContent = "Main Library — Signed XML Import";
+    el("office-tool-heading").textContent = "Main Library — XML Import";
     el("office-tool-subtitle").textContent =
-      "Import nightly Library borrower & fine exports (.xml + HMAC manifest). Accounting .csv files are blocked.";
+      "Import Library borrower and fine records (.xml + .manifest.json).";
     el("staff-upload-title").textContent = "Upload Library Borrower XML";
     el("staff-upload-file-label").textContent = "Library Export File (.xml) *";
     el("staff-upload-data-file").accept = ".xml";
     await loadStaffRejectLog();
   } else if (isAcct) {
-    el("office-tool-heading").textContent = "Accounting & Cashier — Signed CSV Import";
+    el("office-tool-heading").textContent = "Accounting & Cashier — CSV Import";
     el("office-tool-subtitle").textContent =
-      "Import daily student tuition & fee balance spreadsheets (.csv + HMAC manifest). Library .xml files are blocked.";
+      "Import Accounting tuition and fee balance records (.csv + .manifest.json).";
     el("staff-upload-title").textContent = "Upload Accounting Balance CSV";
     el("staff-upload-file-label").textContent = "Accounting Export File (.csv) *";
     el("staff-upload-data-file").accept = ".csv";
@@ -944,7 +967,7 @@ async function loadOfficeToolView() {
   } else if (isOsa) {
     el("office-tool-heading").textContent = "Student Affairs (OSA) — Equipment & Organizations";
     el("office-tool-subtitle").textContent =
-      "Exclusive OSA form for organization memberships and borrowed campus equipment.";
+      "Record student organization memberships and borrowed campus equipment.";
     await loadOsaWorkspaceTable();
   } else if (isReg) {
     el("office-tool-heading").textContent = "Registrar — Masterlist Sync & Official Exports";

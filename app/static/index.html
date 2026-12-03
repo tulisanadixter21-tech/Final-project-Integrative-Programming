@@ -408,11 +408,15 @@
               </div>
               <div class="donut-wrap">
                 <svg class="donut-svg" viewBox="0 0 120 120" role="img" aria-label="Clearance donut chart">
-                  <circle cx="60" cy="60" r="45" fill="none" stroke="var(--hold)" stroke-opacity="0.26" stroke-width="15"></circle>
+                  <circle cx="60" cy="60" r="45" fill="none" stroke="var(--border)" stroke-width="15"></circle>
+                  <circle id="dash-donut-hold-arc" cx="60" cy="60" r="45" fill="none" stroke="var(--hold)" stroke-width="15"
+                          stroke-dasharray="0 283" transform="rotate(-90 60 60)"></circle>
+                  <circle id="dash-donut-loa-arc" cx="60" cy="60" r="45" fill="none" stroke="var(--info)" stroke-width="15"
+                          stroke-dasharray="0 283" transform="rotate(-90 60 60)"></circle>
                   <circle id="dash-donut-arc" cx="60" cy="60" r="45" fill="none" stroke="var(--ok)" stroke-width="15"
-                          stroke-linecap="round" stroke-dasharray="0 283" transform="rotate(-90 60 60)"></circle>
-                  <text id="dash-donut-pct" x="60" y="57" text-anchor="middle" font-size="20" font-weight="800" fill="currentColor">—%</text>
-                  <text x="60" y="74" text-anchor="middle" font-size="10" fill="var(--muted)">CLEARED</text>
+                          stroke-dasharray="0 283" transform="rotate(-90 60 60)"></circle>
+                  <text id="dash-donut-pct" x="60" y="57" text-anchor="middle" font-size="20" font-weight="800" fill="currentColor">—</text>
+                  <text id="dash-donut-sub" x="60" y="74" text-anchor="middle" font-size="10" fill="var(--muted)">STUDENTS</text>
                 </svg>
                 <div class="chart-legend" id="dash-donut-legend"></div>
               </div>
@@ -567,9 +571,9 @@
           <div id="tool-panel-import" class="hidden">
             <div class="charts-grid" style="margin-block-end:1.25rem;">
               <form id="staff-upload-form" class="card">
-                <h3 id="staff-upload-title" class="card-title">Import Signed Office Export</h3>
+                <h3 id="staff-upload-title" class="card-title">Import Office Export</h3>
                 <p id="staff-upload-desc" class="card-subtitle" style="margin-block-end:0.9rem;">
-                  Upload your office export file and its HMAC-signed manifest (.manifest.json)
+                  Upload your office export file together with its verification manifest (.manifest.json).
                 </p>
                 <div class="form-group">
                   <label id="staff-upload-file-label" for="staff-upload-data-file">Export File <span aria-hidden="true">*</span></label>
@@ -579,15 +583,15 @@
                   <label for="staff-upload-manifest-file">Manifest File (.manifest.json) <span aria-hidden="true">*</span></label>
                   <input id="staff-upload-manifest-file" name="manifest_file" type="file" accept=".json" required>
                 </div>
-                <button type="submit">Verify Signature &amp; Import</button>
+                <button type="submit">Verify &amp; Import</button>
                 <div id="staff-upload-result" class="field-hint" style="margin-block-start:0.6rem;"></div>
               </form>
 
               <div class="card">
                 <div class="card-header">
                   <div>
-                    <h3 class="card-title">Manifest Verification Log</h3>
-                    <p class="card-subtitle">Accepted vs. rejected export batches for your office</p>
+                    <h3 class="card-title">Import History</h3>
+                    <p class="card-subtitle">Accepted and rejected import batches for this office</p>
                   </div>
                   <button id="refresh-staff-rejects-btn" type="button" class="secondary small">Refresh</button>
                 </div>
@@ -607,8 +611,8 @@
             </div>
 
             <div class="card">
-              <h3 class="card-title">Rejected Import Rows (Your Office Only)</h3>
-              <p class="card-subtitle" style="margin-block-end:0.75rem;">Invalid records blocked during validation</p>
+              <h3 class="card-title">Rejected Import Rows</h3>
+              <p class="card-subtitle" style="margin-block-end:0.75rem;">Rows that could not be imported during validation</p>
               <div class="table-wrapper responsive-stack" tabindex="0" role="region" aria-label="Office rejected rows">
                 <table>
                   <thead>
@@ -651,12 +655,12 @@
               </form>
 
               <div class="card">
-                <h3 class="card-title">OSA Clearance Rules</h3>
-                <p class="card-subtitle" style="margin-block-end:0.75rem;">Exclusive Student Affairs module controls</p>
+                <h3 class="card-title">OSA Clearance Guidelines</h3>
+                <p class="card-subtitle" style="margin-block-end:0.75rem;">Student Affairs clearance rules</p>
                 <ul class="blocker-list">
-                  <li>Only Student Affairs (`osa_staff`) can view or edit student org and equipment records.</li>
-                  <li>Setting unreturned equipment to `0` automatically marks Student Affairs as `CLEARED`.</li>
-                  <li>Setting unreturned equipment `&gt; 0` places a `HOLD` with item count and notes.</li>
+                  <li>Student Affairs staff manage student organization and borrowed equipment records.</li>
+                  <li>Setting unreturned equipment to 0 automatically marks Student Affairs as CLEARED.</li>
+                  <li>Setting unreturned equipment above 0 places a HOLD with item count and notes.</li>
                 </ul>
               </div>
             </div>
@@ -685,21 +689,21 @@
           <div id="tool-panel-registrar" class="hidden">
             <div class="charts-grid">
               <div class="card">
-                <h3 class="card-title">Official Masterlist &amp; Holiday Deadline Sync</h3>
+                <h3 class="card-title">Masterlist &amp; Clearance Deadline Sync</h3>
                 <p class="card-subtitle" style="margin-block-end:1rem;">
-                  Pulls enrolled and LOA students from the Registrar API and recalculates working-day deadlines via Nager.Date PH holidays.
+                  Synchronizes the latest enrolled and LOA student list and updates the clearance deadline.
                 </p>
-                <button id="reg-tool-sync-btn" type="button">Sync Registrar Masterlist &amp; Holidays</button>
+                <button id="reg-tool-sync-btn" type="button">Sync Masterlist &amp; Deadlines</button>
               </div>
 
               <div class="card">
                 <h3 class="card-title">Official Registrar Clearance Exports</h3>
                 <p class="card-subtitle" style="margin-block-end:1rem;">
-                  Exclusive Registrar export in CSV, JSON, and XML formats. Keep Mask IDs checked when posting publicly.
+                  Download official clearance reports in CSV, JSON, or XML format. Keep Mask Student IDs checked when posting publicly.
                 </p>
                 <div style="margin-block-end:0.85rem;">
                   <label style="display:inline-flex; align-items:center; gap:0.45rem; font-size:0.86rem;">
-                    <input id="reg-exp-masked" type="checkbox" checked> Mask Student IDs (`YYYY-***NN`)
+                    <input id="reg-exp-masked" type="checkbox" checked> Mask Student IDs (YYYY-***NN)
                   </label>
                 </div>
                 <div class="inline-actions">
@@ -928,7 +932,7 @@
           <div class="page-header">
             <div>
               <h1 id="account-heading" class="page-title">Account &amp; Security</h1>
-              <p class="page-subtitle">Your DNSC portal identity, assigned module scope, and password settings.</p>
+              <p class="page-subtitle">Your DNSC portal profile, office assignment, and password settings.</p>
             </div>
           </div>
 
