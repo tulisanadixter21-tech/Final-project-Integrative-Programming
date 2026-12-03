@@ -377,7 +377,12 @@ function renderStudentDashboard(data) {
     `${data.full_name} (${data.student_id}) · ${data.program_name} · Year ${data.year_level}`;
 
   const offices = orderedStudentOffices(data.offices);
-  const clearedCount = offices.filter((o) => o.status === "CLEARED").length;
+  const prereqsCleared = offices
+    .filter((o) => o.office !== "registrar")
+    .every((o) => o.status === "CLEARED");
+  const clearedCount = offices.filter(
+    (o) => o.status === "CLEARED" && (o.office !== "registrar" || prereqsCleared)
+  ).length;
   el("st-progress-pill").textContent = `${clearedCount} of ${offices.length} Offices Cleared`;
   const ov = el("st-overall-badge");
   ov.textContent = data.overall_status;
@@ -386,7 +391,8 @@ function renderStudentDashboard(data) {
   const stepper = el("st-stepper");
   stepper.replaceChildren();
   offices.forEach((off, idx) => {
-    const done = off.status === "CLEARED";
+    const waitingPrereqs = off.office === "registrar" && !prereqsCleared;
+    const done = off.status === "CLEARED" && !waitingPrereqs;
     const node = document.createElement("div");
     node.className = `step-node ${done ? "done" : "blocked"}`;
     const circle = document.createElement("div");
@@ -396,10 +402,10 @@ function renderStudentDashboard(data) {
     const nm = document.createElement("div");
     nm.style.fontWeight = "700";
     nm.style.fontSize = "0.85rem";
-    nm.textContent = OFFICE_NAMES[off.office] || off.office;
+    nm.textContent = off.office === "registrar" ? "Registrar (Final)" : OFFICE_NAMES[off.office] || off.office;
     const st = document.createElement("div");
     st.className = "field-hint";
-    st.textContent = done ? "Cleared" : "On Hold";
+    st.textContent = done ? "Cleared" : waitingPrereqs ? "Awaiting 3 offices" : "On Hold";
     txt.append(nm, st);
     node.append(circle, txt);
     stepper.appendChild(node);

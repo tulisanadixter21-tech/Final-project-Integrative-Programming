@@ -386,3 +386,41 @@ def test_strict_office_module_isolation(client):
     assert "9,500.00" not in lib_ver["revoke_reason"]
     assert len(lib_ver["student"]["offices"]) == 1
     assert lib_ver["student"]["offices"][0]["office"] == "library"
+
+
+def test_registrar_sequential_gate_requires_other_offices_cleared(client):
+    reg_hdr = {"Authorization": f"Bearer {_login(client, 'reg_staff')}"}
+    acct_hdr = {"Authorization": f"Bearer {_login(client, 'acct_staff')}"}
+
+    # Place Accounting hold on a cleared student (2025-40073)
+    hold_res = client.post(
+        "/api/staff/clearances/2025-40073",
+        headers=acct_hdr,
+        json={"office": "accounting", "status": "HOLD", "reason": "Pending tuition balance"},
+    )
+    assert hold_res.status_code == 200
+
+    # Registrar cannot clear student while Accounting (or Library/OSA) is on HOLD
+    blocked = client.post(
+        "/api/staff/clearances/2025-40073",
+        headers=reg_hdr,
+        json={"office": "registrar", "status": "CLEARED", "reason": "Final registrar sign-off"},
+    )
+    assert blocked.status_code == 400
+    assert "Accounting & Cashier" in blocked.json()["detail"]
+
+    # Once Accounting clears, Registrar sign-off succeeds
+    clear_acct = client.post(
+        "/api/staff/clearances/2025-40073",
+        headers=acct_hdr,
+        json={"office": "accounting", "status": "CLEARED", "reason": "Paid in full"},
+    )
+    assert clear_acct.status_code == 200
+
+    allowed = client.post(
+        "/api/staff/clearances/2025-40073",
+        headers=reg_hdr,
+        json={"office": "registrar", "status": "CLEARED", "reason": "Final registrar sign-off"},
+    )
+    assert allowed.status_code == 200
+

@@ -173,6 +173,28 @@ def update_office_clearance(
     if exists is None:
         raise LookupError(f"Student '{clean_id}' not found")
 
+    if clean_office == "registrar" and clean_status == "CLEARED":
+        pending_rows = conn.execute(
+            """
+            SELECT office
+            FROM clearances
+            WHERE student_id = ?
+              AND office IN ('library', 'accounting', 'student_affairs')
+              AND status != 'CLEARED'
+            """,
+            (clean_id,),
+        ).fetchall()
+        if pending_rows:
+            labels = {
+                "library": "Main Library",
+                "accounting": "Accounting & Cashier",
+                "student_affairs": "Student Affairs (OSA)",
+            }
+            pending_names = ", ".join(labels.get(r["office"], r["office"]) for r in pending_rows)
+            raise ValidationError(
+                f"Registrar clearance requires all prerequisite offices to be cleared first (pending: {pending_names})."
+            )
+
     now = utc_now_iso()
     conn.execute(
         """
