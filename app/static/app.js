@@ -117,6 +117,15 @@ function makeCell(text, label) {
   return td;
 }
 
+function cashTierHint(amount) {
+  const val = Number(amount || 0);
+  if (val <= 0) return "No pending balance";
+  if (val < 5000) return "Low tier (< PHP 5k)";
+  if (val < 25000) return "Moderate tier (PHP 5k–25k)";
+  if (val < 100000) return "Elevated tier (PHP 25k–100k)";
+  return "High tier (> PHP 100k)";
+}
+
 function formatPhp(val) {
   return "PHP " + Number(val || 0).toLocaleString("en-PH", {
     minimumFractionDigits: 2,
@@ -552,8 +561,8 @@ async function loadAnalyticsView() {
     el("kpi-hold-label").textContent = `${modName} Holds`;
     el("donut-card-title").textContent = `${modName} Split`;
     el("donut-card-sub").textContent = `Students cleared vs. on hold in ${modName}`;
-    el("office-bars-title").textContent = `${modName} Completion`;
-    el("office-bars-sub").textContent = "Cleared vs. hold summary";
+    el("office-bars-title").textContent = "Progress by Academic Program";
+    el("office-bars-sub").textContent = "Completion rates across BSIT, BSIS, BSCRIM, BSA, and BSED-Math";
   }
 
   el("kpi-rate").textContent = `${data.clearance_rate_pct}%`;
@@ -566,17 +575,17 @@ async function loadAnalyticsView() {
 
   if (isAdmin) {
     el("kpi-third-label").textContent = "Outstanding Tuition";
-    el("kpi-third-val").textContent = formatPhp(ob.unpaid_tuition_php || 0);
+    el("kpi-third-val").textContent = "PHP ••••••";
     el("kpi-third-foot").textContent =
-      `Library: ${ob.unreturned_books_count || 0} book(s), ${formatPhp(ob.unpaid_library_fines_php || 0)}`;
+      `${cashTierHint(ob.unpaid_tuition_php)} · Library: ${ob.unreturned_books_count || 0} book(s)`;
   } else if (scopeOffice === "library") {
     el("kpi-third-label").textContent = "Unreturned Books & Fines";
     el("kpi-third-val").textContent = `${ob.unreturned_books_count || 0} Book(s)`;
-    el("kpi-third-foot").textContent = `Unpaid library fines: ${formatPhp(ob.unpaid_library_fines_php || 0)}`;
+    el("kpi-third-foot").textContent = `Fines: PHP •••••• · ${cashTierHint(ob.unpaid_library_fines_php)}`;
   } else if (scopeOffice === "accounting") {
     el("kpi-third-label").textContent = "Outstanding Balances";
-    el("kpi-third-val").textContent = formatPhp(ob.unpaid_tuition_php || 0);
-    el("kpi-third-foot").textContent = "Total unpaid tuition & fees on hold";
+    el("kpi-third-val").textContent = "PHP ••••••";
+    el("kpi-third-foot").textContent = `${cashTierHint(ob.unpaid_tuition_php)} · ${data.overall_hold} account(s) on hold`;
   } else if (scopeOffice === "student_affairs") {
     el("kpi-third-label").textContent = "Unreturned Equipment";
     el("kpi-third-val").textContent = `${ob.unreturned_osa_equipment_count || 0} Item(s)`;
@@ -635,17 +644,31 @@ async function loadAnalyticsView() {
     legend.appendChild(row);
   });
 
-  renderBarList("dash-office-bars", data.office_summary);
-  renderBarList(
-    "dash-program-bars",
-    data.by_program.map((p) => ({
-      label: `${p.program_code} — ${p.program_name}`,
-      cleared: p.cleared,
-      hold: p.hold,
-      rate_pct: p.rate_pct,
-    }))
-  );
-  renderBarList("dash-year-bars", data.by_year_level);
+  el("secondary-charts-grid").classList.toggle("hidden", !isAdmin);
+
+  const primaryBars =
+    isAdmin || scopeOffice === "registrar"
+      ? data.office_summary
+      : data.by_program.map((p) => ({
+          label: `${p.program_code} — ${p.program_name}`,
+          cleared: p.cleared,
+          hold: p.hold,
+          rate_pct: p.rate_pct,
+        }));
+  renderBarList("dash-office-bars", primaryBars);
+
+  if (isAdmin) {
+    renderBarList(
+      "dash-program-bars",
+      data.by_program.map((p) => ({
+        label: `${p.program_code} — ${p.program_name}`,
+        cleared: p.cleared,
+        hold: p.hold,
+        rate_pct: p.rate_pct,
+      }))
+    );
+    renderBarList("dash-year-bars", data.by_year_level);
+  }
 
   const pipe = el("dash-pipeline-summary");
   pipe.replaceChildren();
