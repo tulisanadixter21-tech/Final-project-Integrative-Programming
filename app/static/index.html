@@ -11,7 +11,12 @@
     } catch {}
   </script>
   <meta name="theme-color" content="#0b4627">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DNSC e-Clearance">
   <title>DNSC e-Clearance Hub</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
   <link rel="icon" href="/static/dnsc-logo.png" type="image/png">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
@@ -199,6 +204,7 @@
         </div>
 
         <div class="topbar-right">
+          <button id="install-app-btn" type="button" class="secondary small hidden">Install App</button>
           <button id="theme-toggle-btn" type="button" class="secondary small" aria-label="Toggle color theme">Theme</button>
           <button id="bell-notice-btn" type="button" class="bell-btn" aria-label="Clearance announcements">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

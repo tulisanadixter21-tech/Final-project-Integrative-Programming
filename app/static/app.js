@@ -1526,10 +1526,27 @@ document.addEventListener("DOMContentLoaded", async () => {
   updateThemeButtonLabel();
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.getRegistrations().then((regs) => {
-      for (const r of regs) r.unregister().catch(() => {});
-    }).catch(() => {});
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
   }
+
+  let deferredInstallPrompt = null;
+  const installBtn = el("install-app-btn");
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (installBtn) installBtn.classList.remove("hidden");
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    if (installBtn) installBtn.classList.add("hidden");
+  });
+  installBtn?.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice.catch(() => {});
+    deferredInstallPrompt = null;
+    installBtn.classList.add("hidden");
+  });
 
   window.addEventListener("storage", (e) => {
     if (e.key === "color-scheme") {
