@@ -1030,30 +1030,88 @@ function renderVerifiedSlipCard(res) {
 }
 
 async function startCameraScanner() {
-  if (!("BarcodeDetector" in window) || !navigator.mediaDevices?.getUserMedia) {
-    showBanner("Camera QR scan is unavailable in this browser; enter the DNSC-XXXX-XXXX short code instead.", true);
+  if (!navigator.mediaDevices?.getUserMedia) {
+    showBanner("Camera access is unavailable in this browser. You can still scan an uploaded QR image.", true);
+    return;
+  }
+  if (!("BarcodeDetector" in window) && typeof window.jsQR !== "function") {
+    showBanner("QR decoding is unavailable. Upload a QR image or enter the DNSC-XXXX-XXXX short code.", true);
     return;
   }
   try {
-    const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+    const detector = "BarcodeDetector" in window
+      ? new window.BarcodeDetector({ formats: ["qr_code"] })
+      : null;
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
     state.cameraStream = stream;
     const video = el("qr-video");
     video.srcObject = stream;
     el("camera-scanner-box").classList.remove("hidden");
+    video.play().catch(() => {});
 
     state.scanTimer = window.setInterval(async () => {
       try {
-        const codes = await detector.detect(video);
-        if (codes.length > 0 && codes[0].rawValue) {
-          el("verify-token-input").value = codes[0].rawValue;
+        let rawValue = "";
+        if (detector) {
+          const codes = await detector.detect(video);
+          rawValue = codes[0]?.rawValue || "";
+        } else {
+          const canvas = el("qr-scan-canvas");
+          const width = video.videoWidth;
+          const height = video.videoHeight;
+          if (!width || !height) return;
+          canvas.width = width;
+          canvas.height = height;
+          const context = canvas.getContext("2d", { willReadFrequently: true });
+          context.drawImage(video, 0, 0, width, height);
+          const image = context.getImageData(0, 0, width, height);
+          rawValue = window.jsQR(image.data, width, height, {
+            inversionAttempts: "attemptBoth",
+          })?.data || "";
+        }
+        if (rawValue) {
+          el("verify-token-input").value = rawValue;
           stopCameraScanner();
           el("verify-slip-form").requestSubmit();
         }
       } catch {}
     }, 450);
   } catch (err) {
-    showBanner(`Camera access error: ${err.message}`, true);
+    const message = err.name === "NotAllowedError"
+      ? "Camera permission was denied. Allow camera access or scan a QR image."
+      : err.name === "NotFoundError"
+        ? "No camera was found. You can scan a QR image instead."
+        : `Camera could not start: ${err.message}`;
+    showBanner(message, true);
+  }
+}
+
+async function scanQrImage(file) {
+  if (!file || typeof window.jsQR !== "function") {
+    showBanner("The uploaded QR image decoder is unavailable.", true);
+    return;
+  }
+  try {
+    const bitmap = await createImageBitmap(file);
+    const canvas = el("qr-scan-canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    context.drawImage(bitmap, 0, 0);
+    const image = context.getImageData(0, 0, bitmap.width, bitmap.height);
+    const result = window.jsQR(image.data, bitmap.width, bitmap.height, {
+      inversionAttempts: "attemptBoth",
+    });
+    bitmap.close();
+    if (!result?.data) {
+      showBanner("No QR code was found in that image. Try a clearer photo.", true);
+      return;
+    }
+    stopCameraScanner();
+    el("verify-token-input").value = result.data;
+    el("verify-slip-form").requestSubmit();
+  } catch (err) {
+    showBanner(`QR image could not be read: ${err.message}`, true);
   }
 }
 
@@ -1616,6 +1674,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   el("start-camera-btn").addEventListener("click", startCameraScanner);
   el("stop-camera-btn").addEventListener("click", stopCameraScanner);
+  el("qr-image-input").addEventListener("change", (event) => {
+    scanQrImage(event.target.files?.[0]);
+  });
   el("verify-slip-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     hideBanner();

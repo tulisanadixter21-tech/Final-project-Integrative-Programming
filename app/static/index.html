@@ -719,12 +719,18 @@
               <h1 id="verify-heading" class="card-title" style="font-size:1.3rem;">Verify Clearance Slip</h1>
               <p class="card-subtitle">Check whether a student's signed QR slip is active or has been revoked by a later hold</p>
             </div>
-            <button id="start-camera-btn" type="button" class="secondary small">Scan QR with Camera</button>
+            <button id="start-camera-btn" type="button" class="secondary small scanner-launch-btn">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v7M14 20h7"/></svg>
+              Open QR Scanner
+            </button>
           </div>
 
           <div id="camera-scanner-box" class="card hidden" style="margin-block-end:1rem; text-align:center;">
             <video id="qr-video" class="scanner-video" autoplay muted playsinline></video>
-            <div style="margin-block-start:0.5rem;">
+            <canvas id="qr-scan-canvas" class="hidden"></canvas>
+            <div class="scanner-actions">
+              <label for="qr-image-input" class="secondary small scanner-upload-label">Scan QR Image</label>
+              <input id="qr-image-input" type="file" accept="image/*" capture="environment" class="visually-hidden">
               <button id="stop-camera-btn" type="button" class="danger small">Stop Camera</button>
             </div>
           </div>
@@ -1126,6 +1132,7 @@
     </div>
   </dialog>
 
+  <script src="/static/jsQR.js" defer></script>
   <script src="/static/app.js" defer></script>
 </body>
 </html>
