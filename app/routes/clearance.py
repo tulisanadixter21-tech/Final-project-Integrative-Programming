@@ -90,7 +90,10 @@ def my_clearance(
         working_days=settings.clearance_working_days,
         timeout_seconds=settings.registrar_timeout_seconds,
     )
-    return {**summary, "deadline": deadline}
+    ann_rows = conn.execute(
+        "SELECT id, title, message, posted_by, created_at FROM announcements ORDER BY id DESC LIMIT 20"
+    ).fetchall()
+    return {**summary, "deadline": deadline, "announcements": [dict(r) for r in ann_rows]}
 
 
 @router.get("/slip")

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
 
 from app.deps import get_db, require_roles
-from app.security import ValidationError, validate_office
+from app.security import ValidationError, append_audit_log, utc_now_iso, validate_office, validate_safe_text
 from app.services.clearance_service import (
     list_all_clearances,
     redact_student_for_office,
@@ -34,6 +34,11 @@ class StudentAffairsRequest(BaseModel):
     org_memberships: str = ""
     unreturned_equipment: int = 0
     notes: str = ""
+
+
+class AnnouncementRequest(BaseModel):
+    title: str
+    message: str
 
 
 @router.get("/students")
@@ -199,3 +204,84 @@ def update_student_affairs(
     if user["role"] == "staff":
         return redact_student_for_office(updated, staff_office)
     return updated
+
+
+def _require_registrar_or_admin(user: dict) -> str:
+    staff_office = (user.get("office") or "").lower()
+    if user["role"] == "staff" and staff_office != "registrar":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only Registrar staff or Admin can manage announcements",
+        )
+    return staff_office or "all"
+
+
+@router.get("/announcements")
+def list_announcements(
+    _user: dict = Depends(require_roles("staff", "admin")),
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    rows = conn.execute(
+        "SELECT id, title, message, posted_by, created_at FROM announcements ORDER BY id DESC LIMIT 50"
+    ).fetchall()
+    return {"announcements": [dict(r) for r in rows]}
+
+
+@router.post("/announcements", status_code=status.HTTP_201_CREATED)
+def create_announcement(
+    body: AnnouncementRequest,
+    user: dict = Depends(require_roles("staff", "admin")),
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    actor_office = _require_registrar_or_admin(user)
+    try:
+        title = validate_safe_text(body.title, "title", max_len=120)
+        message = validate_safe_text(body.message, "message", max_len=500)
+        if len(title) < 3 or len(message) < 3:
+            raise ValidationError("Title and message must be at least 3 characters")
+    except ValidationError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+    now = utc_now_iso()
+    cur = conn.execute(
+        "INSERT INTO announcements (title, message, posted_by, created_at) VALUES (?, ?, ?, ?)",
+        (title, message, user["sub"], now),
+    )
+    append_audit_log(
+        conn,
+        actor_username=user["sub"],
+        actor_role=user["role"],
+        actor_office=actor_office,
+        action="ANNOUNCEMENT_POSTED",
+        office="registrar",
+        details=f"id={cur.lastrowid}, title='{title[:60]}'",
+    )
+    return {
+        "id": cur.lastrowid,
+        "title": title,
+        "message": message,
+        "posted_by": user["sub"],
+        "created_at": now,
+    }
+
+
+@router.delete("/announcements/{announcement_id}")
+def delete_announcement(
+    announcement_id: int,
+    user: dict = Depends(require_roles("staff", "admin")),
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    actor_office = _require_registrar_or_admin(user)
+    cur = conn.execute("DELETE FROM announcements WHERE id = ?", (announcement_id,))
+    if cur.rowcount == 0:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Announcement not found")
+    append_audit_log(
+        conn,
+        actor_username=user["sub"],
+        actor_role=user["role"],
+        actor_office=actor_office,
+        action="ANNOUNCEMENT_DELETED",
+        office="registrar",
+        details=f"id={announcement_id}",
+    )
+    return {"deleted": True, "id": announcement_id}

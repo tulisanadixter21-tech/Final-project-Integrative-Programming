@@ -177,7 +177,7 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           <span id="nav-office-tool-label">Module Workspace</span>
         </button>
-        <button type="button" class="sidebar-btn" data-view="view-verify">
+        <button id="nav-verify" type="button" class="sidebar-btn hidden" data-view="view-verify">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v7M14 20h7"/></svg>
           <span>Verify Slip</span>
         </button>
@@ -741,6 +741,30 @@
                 </div>
               </div>
             </div>
+
+            <div class="charts-grid" style="margin-block-start:1.25rem;">
+              <form id="reg-announcement-form" class="card">
+                <h3 class="card-title">Post Student Announcement</h3>
+                <p class="card-subtitle" style="margin-block-end:0.9rem;">
+                  Publish campus clearance notices visible to all students under Announcements.
+                </p>
+                <div class="form-group">
+                  <label for="reg-ann-title">Title <span aria-hidden="true">*</span></label>
+                  <input id="reg-ann-title" type="text" required minlength="3" maxlength="120" placeholder="e.g. Clearance Signing Schedule">
+                </div>
+                <div class="form-group">
+                  <label for="reg-ann-message">Message <span aria-hidden="true">*</span></label>
+                  <textarea id="reg-ann-message" rows="3" required minlength="3" maxlength="500" placeholder="Enter details for students..."></textarea>
+                </div>
+                <button type="submit">Post Announcement</button>
+              </form>
+
+              <div class="card">
+                <h3 class="card-title">Posted Announcements</h3>
+                <p class="card-subtitle" style="margin-block-end:0.75rem;">Active notices shown to students</p>
+                <div id="reg-ann-list" class="notice-grid"></div>
+              </div>
+            </div>
           </div>
 
           <!-- Panel D: Office Clearance Report Export (Library, Accounting, OSA) -->
@@ -1091,7 +1115,7 @@
       <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       <span id="mobile-office-tool-label">Module</span>
     </button>
-    <button type="button" class="mobile-nav-btn" data-view="view-verify">
+    <button id="mobile-nav-verify" type="button" class="mobile-nav-btn hidden" data-view="view-verify">
       <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
       <span>Verify</span>
     </button>

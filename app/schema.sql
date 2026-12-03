@@ -108,3 +108,11 @@ CREATE TABLE IF NOT EXISTS issued_slips (
     revoke_reason TEXT NOT NULL DEFAULT '',
     FOREIGN KEY(student_id) REFERENCES students(student_id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS announcements (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    posted_by TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);

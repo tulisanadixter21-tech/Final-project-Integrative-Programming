@@ -516,6 +516,30 @@ function renderStudentAnnouncements(data) {
   const list = el("st-announcements-list");
   list.replaceChildren();
   const dl = data.deadline;
+  const custom = data.announcements || [];
+  if (custom.length > 0) {
+    el("bell-dot")?.classList.remove("hidden");
+  }
+
+  for (const ann of custom) {
+    const card = document.createElement("article");
+    card.className = "notice-card";
+    const h = document.createElement("div");
+    h.className = "notice-card-head";
+    const t = document.createElement("span");
+    t.className = "notice-card-title";
+    t.textContent = ann.title;
+    const d = document.createElement("span");
+    d.className = "field-hint";
+    d.textContent = (ann.created_at || "").slice(0, 10);
+    h.append(t, d);
+    const b = document.createElement("p");
+    b.className = "field-hint";
+    b.style.margin = "0.25rem 0 0";
+    b.textContent = ann.message;
+    card.append(h, b);
+    list.appendChild(card);
+  }
 
   const mainCard = document.createElement("article");
   mainCard.className = "notice-card";
@@ -1035,6 +1059,51 @@ async function loadOfficeToolView() {
     el("office-tool-heading").textContent = "Registrar — Masterlist Sync & Official Exports";
     el("office-tool-subtitle").textContent =
       "Synchronize the official student masterlist and export institutional clearance reports (CSV, JSON, XML).";
+    await loadRegistrarAnnouncements();
+  }
+}
+
+async function loadRegistrarAnnouncements() {
+  const wrap = el("reg-ann-list");
+  if (!wrap) return;
+  const data = await apiFetch("/api/staff/announcements");
+  wrap.replaceChildren();
+  const items = data.announcements || [];
+  if (!items.length) {
+    const empty = document.createElement("p");
+    empty.className = "field-hint";
+    empty.textContent = "No custom announcements posted yet.";
+    wrap.appendChild(empty);
+    return;
+  }
+  for (const ann of items) {
+    const card = document.createElement("article");
+    card.className = "notice-card";
+    const head = document.createElement("div");
+    head.className = "notice-card-head";
+    const title = document.createElement("span");
+    title.className = "notice-card-title";
+    title.textContent = ann.title;
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "danger small";
+    delBtn.textContent = "Delete";
+    delBtn.addEventListener("click", async () => {
+      try {
+        await apiFetch(`/api/staff/announcements/${ann.id}`, { method: "DELETE" });
+        showBanner("Announcement deleted.");
+        await loadRegistrarAnnouncements();
+      } catch (err) {
+        showBanner(err.message, true);
+      }
+    });
+    head.append(title, delBtn);
+    const msg = document.createElement("p");
+    msg.className = "field-hint";
+    msg.style.margin = "0.25rem 0 0";
+    msg.textContent = `${ann.message} · ${(ann.created_at || "").slice(0, 10)}`;
+    card.append(head, msg);
+    wrap.appendChild(card);
   }
 }
 
@@ -1504,6 +1573,8 @@ async function enterWorkspace() {
   // Strict module navigation & control visibility
   el("nav-office-tool").classList.toggle("hidden", !isStaff);
   el("mobile-nav-office-tool").classList.toggle("hidden", !isStaff);
+  el("nav-verify").classList.toggle("hidden", !canExportOrBulletin);
+  el("mobile-nav-verify").classList.toggle("hidden", !canExportOrBulletin);
   el("nav-public").classList.toggle("hidden", !canExportOrBulletin);
   el("mobile-nav-public").classList.toggle("hidden", !canExportOrBulletin);
   el("nav-admin").classList.toggle("hidden", !isAdmin);
@@ -1976,6 +2047,24 @@ document.addEventListener("DOMContentLoaded", async () => {
   el("staff-exp-json")?.addEventListener("click", () => {
     const off = state.user?.office || "office";
     downloadAuthenticatedFile("/api/reports/office-export?format=json", `dnsc_${off}_clearance.masked.json`);
+  });
+
+  el("reg-announcement-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await apiFetch("/api/staff/announcements", {
+        method: "POST",
+        body: JSON.stringify({
+          title: el("reg-ann-title").value.trim(),
+          message: el("reg-ann-message").value.trim(),
+        }),
+      });
+      el("reg-announcement-form").reset();
+      showBanner("Announcement posted to Student Portal.");
+      await loadRegistrarAnnouncements();
+    } catch (err) {
+      showBanner(err.message, true);
+    }
   });
 
   el("sidebar-account-btn").addEventListener("click", () => switchView("view-account"));

@@ -485,3 +485,35 @@ def test_office_scoped_masked_report_export_for_staff(client):
             "updated_at",
         }
 
+
+def test_registrar_announcements_and_student_visibility(client):
+    reg_hdr = {"Authorization": f"Bearer {_login(client, 'reg_staff')}"}
+    lib_hdr = {"Authorization": f"Bearer {_login(client, 'lib_staff')}"}
+    stu_hdr = {"Authorization": f"Bearer {_login(client, '2025-40073')}"}
+
+    # Non-Registrar staff cannot post announcements
+    forbidden = client.post(
+        "/api/staff/announcements",
+        headers=lib_hdr,
+        json={"title": "Test Notice", "message": "Should be blocked"},
+    )
+    assert forbidden.status_code == 403
+
+    # Registrar posts an announcement
+    created = client.post(
+        "/api/staff/announcements",
+        headers=reg_hdr,
+        json={"title": "Signing Week", "message": "Clearance signing starts Monday."},
+    )
+    assert created.status_code == 201
+    ann_id = created.json()["id"]
+
+    # Student sees it in /api/clearance/me
+    me = client.get("/api/clearance/me", headers=stu_hdr)
+    assert me.status_code == 200
+    assert any(a["title"] == "Signing Week" for a in me.json()["announcements"])
+
+    # Registrar deletes it
+    deleted = client.delete(f"/api/staff/announcements/{ann_id}", headers=reg_hdr)
+    assert deleted.status_code == 200
+
