@@ -38,8 +38,9 @@ def _compute_core_metrics(
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     summaries = list_all_clearances(conn)
     total = len(summaries)
+    include_campus_counts = scope_office in ("all", "registrar")
 
-    target_offices = list(OFFICE_ORDER) if scope_office == "all" else [scope_office]
+    target_offices = list(OFFICE_ORDER) if include_campus_counts else [scope_office]
     office_counts: dict[str, dict[str, int]] = {
         off: {"cleared": 0, "hold": 0} for off in target_offices
     }
@@ -52,7 +53,7 @@ def _compute_core_metrics(
                 else:
                     office_counts[off]["hold"] += 1
 
-    if scope_office == "all":
+    if include_campus_counts:
         cleared = sum(1 for s in summaries if s["overall_status"] == "CLEARED")
     else:
         cleared = office_counts[scope_office]["cleared"]
@@ -122,6 +123,7 @@ def get_analytics_overview(
     """Detailed module analytics scoped strictly to the staff member's office (or campus-wide for Admin)."""
     scope_office = _resolve_analytics_scope(user)
     is_all = scope_office == "all"
+    include_campus_counts = scope_office in ("all", "registrar")
     summaries, core = _compute_core_metrics(conn, settings, scope_office=scope_office)
 
     loa_count = sum(1 for s in summaries if s["registrar_status"] != "ENROLLED")
@@ -140,7 +142,7 @@ def get_analytics_overview(
     unreturned_osa_items_total = 0
 
     for st in summaries:
-        if is_all:
+        if include_campus_counts:
             is_st_cleared = st["overall_status"] == "CLEARED"
         else:
             st_off = next((o for o in st["offices"] if o["office"] == scope_office), None)

@@ -290,12 +290,21 @@ def test_strict_office_module_isolation(client):
         for s in lib_roster["students"]
     )
 
-    # 2. Analytics isolation (Librarian never receives Accounting unpaid_tuition_php)
+    # 2. Analytics isolation (Librarian never receives Accounting unpaid_tuition_php;
+    #    Registrar receives read-only 4-office counts without other offices' financial amounts)
     lib_ov = client.get("/api/analytics/overview", headers=lib_hdr).json()
     assert lib_ov["scope_office"] == "library"
     assert len(lib_ov["office_summary"]) == 1
     assert "unpaid_tuition_php" not in lib_ov["obligation_metrics"]
     assert "unreturned_books_count" in lib_ov["obligation_metrics"]
+
+    reg_ov = client.get("/api/analytics/overview", headers=reg_hdr).json()
+    assert reg_ov["scope_office"] == "registrar"
+    assert len(reg_ov["office_summary"]) == 4
+    assert "loa_students_count" in reg_ov["obligation_metrics"]
+    assert "unpaid_tuition_php" not in reg_ov["obligation_metrics"]
+    assert "unpaid_library_fines_php" not in reg_ov["obligation_metrics"]
+    assert "unreturned_books_count" not in reg_ov["obligation_metrics"]
 
     # 3. Official Registrar CSV/JSON/XML exports restricted to Registrar & Admin
     assert client.get("/api/reports/export?format=csv", headers=lib_hdr).status_code == 403

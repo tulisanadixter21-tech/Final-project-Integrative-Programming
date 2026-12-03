@@ -525,6 +525,17 @@ async function loadAnalyticsView() {
     el("office-bars-title").textContent = "Clearance Rate by Office";
     el("office-bars-sub").textContent = "Completion across all four DNSC offices";
     el("activity-card-title").textContent = "Recent Campus Clearance Activity";
+  } else if (scopeOffice === "registrar") {
+    el("analytics-heading").textContent = "Registrar — Campus Readiness Overview";
+    el("analytics-subtitle").textContent =
+      "Read-only clearance counts across all four offices (other offices' financial details hidden).";
+    el("kpi-rate-label").textContent = "Campus Readiness";
+    el("kpi-hold-label").textContent = "Students with Holds";
+    el("donut-card-title").textContent = "Campus Clearance Split";
+    el("donut-card-sub").textContent = "All four offices cleared vs. pending";
+    el("office-bars-title").textContent = "Readiness by Office (Read-Only)";
+    el("office-bars-sub").textContent = "Cleared vs. hold counts across all four DNSC offices";
+    el("activity-card-title").textContent = "Recent Registrar Activity";
   } else {
     const modName = OFFICE_NAMES[scopeOffice] || scopeOffice;
     el("analytics-heading").textContent = `${modName} — Overview`;
