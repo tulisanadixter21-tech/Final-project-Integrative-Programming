@@ -1,0 +1,90 @@
+================================================================================
+DNSC e-Clearance Hub — How to Run & Live Demonstration Guide
+================================================================================
+
+1. LIVE CLOUD DEMO (VERCEL)
+--------------------------------------------------------------------------------
+Live URLs:
+  - https://dnsc-e-clearance-hub-three.vercel.app
+  - https://dnsc-e-clearance-hub-lapagan.vercel.app
+
+Health Check Endpoint:
+  - https://dnsc-e-clearance-hub-three.vercel.app/api/health
+
+Mobile / PWA Install:
+  - Android (Chrome): Open the site and tap "Install App" (on the login screen
+    or top bar), or Chrome menu -> "Install app".
+  - iPhone (Safari): Open the site, tap Share -> "Add to Home Screen".
+
+
+2. LOCAL FULL-STACK DEMO (INCLUDES MOCK REGISTRAR API)
+--------------------------------------------------------------------------------
+Use local mode when demonstrating live HTTP calls to the Mock Registrar API
+(paging, retries on 503, and masterlist sync).
+
+Prerequisites:
+  - Python virtual environment already set up in .venv\
+  - .env file created from .env.example (never commit .env to Git)
+
+Steps (PowerShell from project root):
+  1) If .env does not exist yet, copy the template and set your local values:
+       Copy-Item .env.example .env
+
+  2) (Optional) Re-seed local database and run drop-folder imports:
+       .\.venv\Scripts\python.exe -m scripts.seed_demo
+       .\.venv\Scripts\python.exe -m scripts.process_drop_folder
+       .\.venv\Scripts\python.exe -m scripts.daily_hold_summary
+
+  3) Launch both servers (Mock Registrar API on :8001 + Hub on :8000):
+       .\.venv\Scripts\python.exe run_all.py
+
+     Your browser will open http://127.0.0.1:8000 automatically.
+     Press Ctrl+C in the terminal to stop both servers.
+
+
+3. RUNNING AUTOMATED TESTS (R17)
+--------------------------------------------------------------------------------
+  .\.venv\Scripts\python.exe -m pytest -v
+
+  Expected result: 32 passed.
+
+
+4. RECOMMENDED 10-MINUTE DEMO FLOW
+--------------------------------------------------------------------------------
+Step A — Student Portal (Cleared vs. Not Cleared)
+  1. On the login page, click "Student · Not Cleared" (you can pick a course
+     from the dropdown, e.g. BSIT).
+  2. Show the Student Identity Card, 4-step clearance tracker (Main Library ->
+     Accounting & Cashier -> Student Affairs (OSA) -> Registrar Final), Hold
+     Reasons, and Clearance Deadline (calculated with PH public holidays).
+  3. Open "Documents" to show the QR Clearance Slip is LOCKED until all 4
+     offices are cleared.
+  4. Sign out and click "Student · Cleared". Open "Documents" to show the
+     ACTIVE QR Clearance Slip, short code (DNSC-XXXX-XXXX), and "Download QR".
+
+Step B — Main Library & Accounting (XML / CSV + Signed Manifests + Isolation)
+  1. Sign in as "Library Staff" (lib_staff). Show Library Overview (notice cash
+     fines are masked showing first/last digit) and "Borrower Import".
+  2. Point out "Rejected Import Rows" showing the 4 invalid XML records caught
+     from the 29-row library export.
+  3. Sign in as "Accounting Staff" (acct_staff). Show "Balance Import" and
+     explain that .manifest.json verifies file integrity (SHA-256 + HMAC) and
+     blocks tampered files (test with starter_kit\tamper_tests\).
+
+Step C — Student Affairs (OSA)
+  1. Sign in as "OSA Staff" (osa_staff).
+  2. Open "Equipment & Org Form", update a student's unreturned equipment
+     count (> 0 places a HOLD and revokes any active QR slip; 0 marks CLEARED).
+
+Step D — Office of the Registrar (Final Gate & Exports)
+  1. Sign in as "Registrar Staff" (reg_staff).
+  2. Show "Registrar Overview" (read-only 4-office readiness bars without
+     exposing Accounting peso amounts or Library fines).
+  3. In "Enrollment & LOA", try clearing a student who still has a Library or
+     Accounting hold — the sequential gate blocks Registrar sign-off until
+     prerequisite offices are cleared first.
+  4. Open "Verify Slip" and scan/enter a student's DNSC-XXXX-XXXX code to
+     verify an active slip (or confirm revocation after a new hold).
+  5. Open "Masterlist & Exports" to download CSV, JSON, and XML reports with
+     masked Student IDs (YYYY-***NN).
+================================================================================
