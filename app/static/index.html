@@ -87,19 +87,19 @@
             <div class="quick-grid">
               <button type="button" class="quick-btn" data-quick-preset="staff_registrar">
                 <strong>Registrar Staff</strong>
-                <span>Registrar module</span>
+                <span>Registrar</span>
               </button>
               <button type="button" class="quick-btn" data-quick-preset="staff_library">
                 <strong>Library Staff</strong>
-                <span>Main Library module</span>
+                <span>Main Library</span>
               </button>
               <button type="button" class="quick-btn" data-quick-preset="staff_accounting">
                 <strong>Accounting Staff</strong>
-                <span>Accounting module</span>
+                <span>Accounting</span>
               </button>
               <button type="button" class="quick-btn" data-quick-preset="staff_osa">
                 <strong>OSA Staff</strong>
-                <span>Student Affairs module</span>
+                <span>Student Affairs</span>
               </button>
             </div>
           </div>
@@ -295,7 +295,7 @@
                 </div>
                 <strong>QR Clearance Slip Locked</strong>
                 <p id="slip-locked-reason" class="field-hint" style="margin:0;">
-                  Your signed QR slip turns on only when all four offices are cleared.
+                  Your clearance QR code becomes available once all four offices clear you.
                 </p>
               </div>
 
@@ -312,7 +312,7 @@
                   <button id="copy-code-btn" type="button" class="small">Copy Code</button>
                   <button id="download-qr-btn" type="button" class="secondary small">Download QR</button>
                   <button id="refresh-slip-btn" type="button" class="secondary small">Refresh</button>
-                  <button id="copy-slip-btn" type="button" class="ghost small">Copy Token</button>
+                  <button id="copy-slip-btn" type="button" class="ghost small">Copy Code</button>
                 </div>
                 <span id="slip-token-preview" class="visually-hidden"></span>
               </div>
@@ -549,7 +549,7 @@
                   <th>Student</th>
                   <th>Program</th>
                   <th id="roster-status-th">Status</th>
-                  <th id="roster-detail-th">Module Remarks</th>
+                  <th id="roster-detail-th">Remarks</th>
                   <th>Action</th>
                 </tr>
               </thead>
@@ -721,7 +721,7 @@
           <div class="card-header">
             <div>
               <h1 id="verify-heading" class="card-title" style="font-size:1.3rem;">Verify Clearance Slip</h1>
-              <p class="card-subtitle">Check whether a student's signed QR slip is active or has been revoked by a later hold</p>
+              <p class="card-subtitle">Check whether a student's clearance slip is active or has a hold</p>
             </div>
             <button id="start-camera-btn" type="button" class="secondary small scanner-launch-btn">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v7M14 20h7"/></svg>
@@ -741,7 +741,7 @@
 
           <form id="verify-slip-form" method="POST" action="/api/clearance/verify">
             <div class="form-group">
-              <label for="verify-token-input">Verification Short Code or QR Token <span aria-hidden="true">*</span></label>
+              <label for="verify-token-input">Verification Code <span aria-hidden="true">*</span></label>
               <input
                 id="verify-token-input"
                 name="token"
@@ -750,7 +750,7 @@
                 autocorrect="off"
                 autocapitalize="none"
                 spellcheck="false"
-                placeholder="Enter DNSC-XXXX-XXXX or signed token"
+                placeholder="Enter DNSC-XXXX-XXXX or scan QR"
               >
             </div>
             <button type="submit">Verify Slip</button>

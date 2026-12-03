@@ -47,8 +47,8 @@ const SHARED_VIEWS = new Set(["view-account"]);
 
 const MODULE_META = {
   registrar: {
-    moduleTitle: "Office of the Registrar Module",
-    pill: "Registrar Module",
+    moduleTitle: "Office of the Registrar",
+    pill: "Registrar",
     analyticsNav: "Registrar Overview",
     rosterNav: "Enrollment & LOA",
     toolNav: "Masterlist & Exports",
@@ -56,26 +56,26 @@ const MODULE_META = {
     rosterHeading: "Registrar Enrollment & LOA Roster",
   },
   library: {
-    moduleTitle: "Main Library Module",
-    pill: "Library Module",
+    moduleTitle: "Main Library",
+    pill: "Main Library",
     analyticsNav: "Library Overview",
     rosterNav: "Borrower Queue",
-    toolNav: "Library XML Import",
-    mobileTool: "XML Import",
+    toolNav: "Borrower Import",
+    mobileTool: "Import",
     rosterHeading: "Main Library Borrower Queue",
   },
   accounting: {
-    moduleTitle: "Accounting & Cashier Module",
-    pill: "Accounting Module",
+    moduleTitle: "Accounting & Cashier",
+    pill: "Accounting & Cashier",
     analyticsNav: "Accounting Overview",
     rosterNav: "Balance Queue",
-    toolNav: "Accounting CSV Import",
-    mobileTool: "CSV Import",
+    toolNav: "Balance Import",
+    mobileTool: "Import",
     rosterHeading: "Accounting & Cashier Balance Queue",
   },
   student_affairs: {
-    moduleTitle: "Student Affairs (OSA) Module",
-    pill: "OSA Module",
+    moduleTitle: "Student Affairs (OSA)",
+    pill: "Student Affairs",
     analyticsNav: "OSA Overview",
     rosterNav: "OSA Queue",
     toolNav: "Equipment & Org Form",
@@ -117,13 +117,31 @@ function makeCell(text, label) {
   return td;
 }
 
-function cashTierHint(amount) {
-  const val = Number(amount || 0);
-  if (val <= 0) return "No pending balance";
-  if (val < 5000) return "Low tier (< PHP 5k)";
-  if (val < 25000) return "Moderate tier (PHP 5k–25k)";
-  if (val < 100000) return "Elevated tier (PHP 25k–100k)";
-  return "High tier (> PHP 100k)";
+function maskPhp(val) {
+  const num = Number(val || 0);
+  if (num <= 0) return "PHP 0.00";
+  const formatted = num.toLocaleString("en-PH", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const firstDigitIdx = formatted.search(/\d/);
+  let lastDigitIdx = -1;
+  for (let i = formatted.length - 1; i >= 0; i--) {
+    if (/\d/.test(formatted[i])) {
+      lastDigitIdx = i;
+      break;
+    }
+  }
+  let masked = "";
+  for (let i = 0; i < formatted.length; i++) {
+    const ch = formatted[i];
+    if (/\d/.test(ch) && i !== firstDigitIdx && i !== lastDigitIdx) {
+      masked += "•";
+    } else {
+      masked += ch;
+    }
+  }
+  return `PHP ${masked}`;
 }
 
 function formatPhp(val) {
@@ -455,7 +473,7 @@ async function renderStudentDocuments() {
     el("slip-locked-state").classList.remove("hidden");
     el("slip-active-state").classList.add("hidden");
     el("slip-locked-reason").textContent =
-      `A signed QR slip turns on only when all four offices are cleared (${heldCount} hold remaining).`;
+      `Your clearance QR code unlocks once all four offices are cleared (${heldCount} hold remaining).`;
   } else {
     await refreshStudentSlip();
   }
@@ -575,17 +593,17 @@ async function loadAnalyticsView() {
 
   if (isAdmin) {
     el("kpi-third-label").textContent = "Outstanding Tuition";
-    el("kpi-third-val").textContent = "PHP ••••••";
+    el("kpi-third-val").textContent = maskPhp(ob.unpaid_tuition_php);
     el("kpi-third-foot").textContent =
-      `${cashTierHint(ob.unpaid_tuition_php)} · Library: ${ob.unreturned_books_count || 0} book(s)`;
+      `Library: ${ob.unreturned_books_count || 0} book(s) · Fines ${maskPhp(ob.unpaid_library_fines_php)}`;
   } else if (scopeOffice === "library") {
     el("kpi-third-label").textContent = "Unreturned Books & Fines";
     el("kpi-third-val").textContent = `${ob.unreturned_books_count || 0} Book(s)`;
-    el("kpi-third-foot").textContent = `Fines: PHP •••••• · ${cashTierHint(ob.unpaid_library_fines_php)}`;
+    el("kpi-third-foot").textContent = `Fines: ${maskPhp(ob.unpaid_library_fines_php)}`;
   } else if (scopeOffice === "accounting") {
     el("kpi-third-label").textContent = "Outstanding Balances";
-    el("kpi-third-val").textContent = "PHP ••••••";
-    el("kpi-third-foot").textContent = `${cashTierHint(ob.unpaid_tuition_php)} · ${data.overall_hold} account(s) on hold`;
+    el("kpi-third-val").textContent = maskPhp(ob.unpaid_tuition_php);
+    el("kpi-third-foot").textContent = `${data.overall_hold} student account(s) on hold`;
   } else if (scopeOffice === "student_affairs") {
     el("kpi-third-label").textContent = "Unreturned Equipment";
     el("kpi-third-val").textContent = `${ob.unreturned_osa_equipment_count || 0} Item(s)`;
@@ -765,7 +783,7 @@ function renderRosterRows() {
   el("roster-status-th").textContent = isAdmin
     ? "Overall"
     : `${OFFICE_NAMES[staffOffice] || "Office"} Status`;
-  el("roster-detail-th").textContent = isAdmin ? "Offices" : "Module Remarks";
+  el("roster-detail-th").textContent = isAdmin ? "Offices" : "Remarks";
 
   for (const st of filtered) {
     const tr = document.createElement("tr");
@@ -1366,7 +1384,7 @@ function renderAccountView() {
   } else if (isStaff) {
     const meta = MODULE_META[staffOffice] || MODULE_META.registrar;
     el("acc-role-badge").textContent = meta.pill;
-    el("acc-subline").textContent = `${u.username} · Assigned strictly to ${OFFICE_NAMES[staffOffice] || staffOffice}`;
+    el("acc-subline").textContent = `${u.username} · ${OFFICE_NAMES[staffOffice] || staffOffice}`;
   } else {
     el("acc-role-badge").textContent = "Admin Console";
     el("acc-subline").textContent = `${u.username} · Campus-wide integration & security administrator`;
@@ -1384,7 +1402,7 @@ function renderAccountView() {
     appendDetailRow(dl, "Enrollment Status", u.registrar_status || "ENROLLED");
   } else if (isStaff) {
     appendDetailRow(dl, "Account Role", "Office Staff");
-    appendDetailRow(dl, "Assigned Module", OFFICE_NAMES[staffOffice] || staffOffice);
+    appendDetailRow(dl, "Assigned Office", OFFICE_NAMES[staffOffice] || staffOffice);
     appendDetailRow(dl, "Access Isolation", `Restricted to ${OFFICE_NAMES[staffOffice] || staffOffice} records`);
   } else {
     appendDetailRow(dl, "Account Role", "Hub Administrator");
@@ -1603,7 +1621,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const tok = el("slip-token-preview").textContent;
     if (tok && navigator.clipboard) {
       await navigator.clipboard.writeText(tok);
-      showBanner("Signed QR token copied.");
+      showBanner("Verification code copied.");
     }
   });
 
