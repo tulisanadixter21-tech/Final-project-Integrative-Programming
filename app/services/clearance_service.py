@@ -15,6 +15,49 @@ from app.security import (
 
 OFFICE_ORDER = ("registrar", "library", "accounting", "student_affairs")
 
+PREREQ_OFFICE_LABELS = {
+    "library": "Main Library",
+    "accounting": "Accounting & Cashier",
+    "student_affairs": "Student Affairs (OSA)",
+}
+
+
+def sync_registrar_prerequisite_holds(
+    conn: sqlite3.Connection,
+    actor_username: str = "system_gate",
+) -> int:
+    """Ensure Registrar starts/stays on HOLD whenever any prerequisite office has a HOLD."""
+    now = utc_now_iso()
+    reg_cleared = conn.execute(
+        "SELECT student_id FROM clearances WHERE office = 'registrar' AND status = 'CLEARED'"
+    ).fetchall()
+    updated = 0
+    for row in reg_cleared:
+        sid = row["student_id"]
+        pending = conn.execute(
+            """
+            SELECT office FROM clearances
+            WHERE student_id = ?
+              AND office IN ('library', 'accounting', 'student_affairs')
+              AND status != 'CLEARED'
+            """,
+            (sid,),
+        ).fetchall()
+        if not pending:
+            continue
+        pending_names = ", ".join(PREREQ_OFFICE_LABELS.get(p["office"], p["office"]) for p in pending)
+        reason = f"Awaiting prerequisite office clearances: {pending_names}"
+        conn.execute(
+            """
+            UPDATE clearances
+            SET status = 'HOLD', reason = ?, source_ref = 'sequential_gate', updated_by = ?, updated_at = ?
+            WHERE student_id = ? AND office = 'registrar'
+            """,
+            (reason, actor_username, now, sid),
+        )
+        updated += 1
+    return updated
+
 
 def revoke_student_slips(conn: sqlite3.Connection, student_id: str, reason: str) -> None:
     """Revoke any previously active QR clearance slips when a hold is placed."""

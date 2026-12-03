@@ -424,3 +424,23 @@ def test_registrar_sequential_gate_requires_other_offices_cleared(client):
     )
     assert allowed.status_code == 200
 
+
+def test_sync_registrar_prerequisite_holds_aligns_seeded_data(seeded_db):
+    from app.db import db_session
+    from app.services.clearance_service import sync_registrar_prerequisite_holds
+
+    with db_session(seeded_db["db_path"]) as conn:
+        updated = sync_registrar_prerequisite_holds(conn, actor_username="test_gate")
+        assert updated > 0
+        inconsistent = conn.execute(
+            """
+            SELECT r.student_id
+            FROM clearances r
+            JOIN clearances p ON r.student_id = p.student_id
+            WHERE r.office = 'registrar' AND r.status = 'CLEARED'
+              AND p.office IN ('library', 'accounting', 'student_affairs')
+              AND p.status != 'CLEARED'
+            """
+        ).fetchall()
+        assert inconsistent == []
+

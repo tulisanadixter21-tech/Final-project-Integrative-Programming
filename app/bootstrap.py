@@ -9,6 +9,7 @@ from app.clients.holidays_client import get_or_refresh_deadline
 from app.clients.registrar_client import sync_students_to_db
 from app.config import BASE_DIR, Settings
 from app.db import db_session
+from app.services.clearance_service import sync_registrar_prerequisite_holds
 from scripts.process_drop_folder import process_drop_folder
 from scripts.seed_demo import seed_users
 
@@ -49,6 +50,8 @@ def bootstrap_if_empty(settings: Settings) -> None:
                 log_dir=settings.log_dir,
                 actor_username="cloud_bootstrap",
             )
+
+        sync_registrar_prerequisite_holds(conn, actor_username="cloud_bootstrap")
 
         get_or_refresh_deadline(
             conn,
