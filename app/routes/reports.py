@@ -4,7 +4,7 @@ import sqlite3
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
 from app.deps import get_current_user, get_db, require_roles
-from app.exporters.reports import build_report_rows, export_report
+from app.exporters.reports import build_report_rows, export_office_report, export_report
 from app.security import ValidationError
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
@@ -31,6 +31,28 @@ def download_report(
 
     ext = format.strip().lower()
     filename = f"dnsc_clearance_report.{'masked.' if masked else ''}{ext}"
+    return Response(
+        content=body,
+        media_type=content_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get("/office-export")
+def download_office_report(
+    format: str = Query(default="csv"),
+    user: dict = Depends(require_roles("staff")),
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    """Per-office masked CSV/JSON clearance report scoped strictly to the staff member's office."""
+    staff_office = (user.get("office") or "").lower()
+    try:
+        content_type, body = export_office_report(conn, office=staff_office, fmt=format, masked=True)
+    except ValidationError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+    ext = format.strip().lower()
+    filename = f"dnsc_{staff_office}_report.masked.{ext}"
     return Response(
         content=body,
         media_type=content_type,

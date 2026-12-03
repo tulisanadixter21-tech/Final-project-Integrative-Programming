@@ -1008,6 +1008,7 @@ async function loadOfficeToolView() {
   el("tool-panel-import").classList.toggle("hidden", !(isLib || isAcct));
   el("tool-panel-osa").classList.toggle("hidden", !isOsa);
   el("tool-panel-registrar").classList.toggle("hidden", !isReg);
+  el("tool-panel-office-export").classList.toggle("hidden", !(isLib || isAcct || isOsa));
 
   if (isLib) {
     el("office-tool-heading").textContent = "Main Library — XML Import";
@@ -1967,6 +1968,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   el("reg-exp-xml").addEventListener("click", () => {
     const masked = el("reg-exp-masked").checked;
     downloadAuthenticatedFile(`/api/reports/export?format=xml&masked=${masked}`, "dnsc_registrar_clearance.xml");
+  });
+  el("staff-exp-csv")?.addEventListener("click", () => {
+    const off = state.user?.office || "office";
+    downloadAuthenticatedFile("/api/reports/office-export?format=csv", `dnsc_${off}_clearance.masked.csv`);
+  });
+  el("staff-exp-json")?.addEventListener("click", () => {
+    const off = state.user?.office || "office";
+    downloadAuthenticatedFile("/api/reports/office-export?format=json", `dnsc_${off}_clearance.masked.json`);
   });
 
   el("sidebar-account-btn").addEventListener("click", () => switchView("view-account"));

@@ -452,3 +452,36 @@ def test_sync_registrar_prerequisite_holds_aligns_seeded_data(seeded_db):
         ).fetchall()
         assert inconsistent == []
 
+
+def test_office_scoped_masked_report_export_for_staff(client):
+    for uname, office in (
+        ("lib_staff", "library"),
+        ("acct_staff", "accounting"),
+        ("osa_staff", "student_affairs"),
+    ):
+        tok = _login(client, uname)
+        hdr = {"Authorization": f"Bearer {tok}"}
+
+        csv_res = client.get("/api/reports/office-export?format=csv", headers=hdr)
+        assert csv_res.status_code == 200
+        assert "***" in csv_res.text
+
+        json_res = client.get("/api/reports/office-export?format=json", headers=hdr)
+        assert json_res.status_code == 200
+        payload = json_res.json()
+        assert payload["office"] == office
+        assert payload["masked_ids"] is True
+        assert payload["records"]
+        first = payload["records"][0]
+        assert "***" in first["student_id"]
+        assert set(first.keys()) == {
+            "student_id",
+            "name",
+            "program_code",
+            "year_level",
+            "office",
+            "status",
+            "reason",
+            "updated_at",
+        }
+

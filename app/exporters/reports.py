@@ -7,7 +7,7 @@ import sqlite3
 from typing import Any
 import xml.etree.ElementTree as ET
 
-from app.security import mask_student_id, utc_now_iso, validate_export_format
+from app.security import ValidationError, mask_student_id, utc_now_iso, validate_export_format, validate_office
 from app.services.clearance_service import list_all_clearances
 
 
@@ -105,3 +105,75 @@ def export_report(
     ET.indent(root, space="  ")
     xml_body = '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode")
     return "application/xml; charset=utf-8", xml_body
+
+
+def build_office_report_rows(
+    conn: sqlite3.Connection,
+    office: str,
+    masked: bool = True,
+) -> list[dict[str, Any]]:
+    clean_office = validate_office(office)
+    summaries = list_all_clearances(conn)
+    rows: list[dict[str, Any]] = []
+    for item in summaries:
+        office_map = {o["office"]: o for o in item["offices"]}
+        rec = office_map[clean_office]
+        display_id = mask_student_id(item["student_id"]) if masked else item["student_id"]
+        rows.append(
+            {
+                "student_id": display_id,
+                "name": item["full_name"],
+                "program_code": item["program_code"],
+                "year_level": item["year_level"],
+                "office": clean_office,
+                "status": rec["status"],
+                "reason": rec["reason"],
+                "updated_at": rec["updated_at"],
+            }
+        )
+    return rows
+
+
+def export_office_report(
+    conn: sqlite3.Connection,
+    office: str,
+    fmt: str,
+    masked: bool = True,
+) -> tuple[str, str]:
+    """Return (content_type, body) in CSV or JSON scoped strictly to one office."""
+    clean_office = validate_office(office)
+    clean_fmt = validate_export_format(fmt)
+    if clean_fmt not in ("csv", "json"):
+        raise ValidationError("Office report export supports 'csv' or 'json' only")
+
+    rows = build_office_report_rows(conn, clean_office, masked=masked)
+    generated_at = utc_now_iso()
+
+    if clean_fmt == "json":
+        payload = {
+            "generated_at": generated_at,
+            "office": clean_office,
+            "masked_ids": masked,
+            "total_students": len(rows),
+            "cleared_count": sum(1 for r in rows if r["status"] == "CLEARED"),
+            "hold_count": sum(1 for r in rows if r["status"] != "CLEARED"),
+            "records": rows,
+        }
+        return "application/json; charset=utf-8", json.dumps(payload, indent=2)
+
+    buf = io.StringIO()
+    fieldnames = [
+        "student_id",
+        "name",
+        "program_code",
+        "year_level",
+        "office",
+        "status",
+        "reason",
+        "updated_at",
+    ]
+    writer = csv.DictWriter(buf, fieldnames=fieldnames)
+    writer.writeheader()
+    for row in rows:
+        writer.writerow(row)
+    return "text/csv; charset=utf-8", buf.getvalue()
