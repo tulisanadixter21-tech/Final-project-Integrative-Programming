@@ -310,7 +310,7 @@
                 <div id="slip-pass-meta" class="field-hint">—</div>
                 <div class="inline-actions no-print" style="justify-content:center; inline-size:100%;">
                   <button id="copy-code-btn" type="button" class="small">Copy Code</button>
-                  <button id="print-slip-btn" type="button" class="secondary small">Print Slip</button>
+                  <button id="download-qr-btn" type="button" class="secondary small">Download QR</button>
                   <button id="refresh-slip-btn" type="button" class="secondary small">Refresh</button>
                   <button id="copy-slip-btn" type="button" class="ghost small">Copy Token</button>
                 </div>
@@ -391,9 +391,9 @@
               <span id="kpi-third-val" class="kpi-value">—</span>
               <div id="kpi-third-foot" class="kpi-foot">—</div>
             </article>
-            <article class="kpi-card">
-              <span id="kpi-audit-label" class="kpi-label">Audit Chain</span>
-              <span id="kpi-audit-val" class="kpi-value" style="color: var(--ok);">VALID</span>
+            <article id="kpi-audit-card" class="kpi-card">
+              <span id="kpi-audit-label" class="kpi-label">Clearance Deadline</span>
+              <span id="kpi-audit-val" class="kpi-value" style="color: var(--ok);">—</span>
               <div id="kpi-audit-foot" class="kpi-foot">—</div>
             </article>
           </div>
@@ -444,7 +444,7 @@
               <div class="card-header">
                 <div>
                   <h3 class="card-title">Progress by Year Level</h3>
-                  <p class="card-subtitle">Year 1–4 progress for this module</p>
+                  <p class="card-subtitle">Year 1–4 clearance completion</p>
                 </div>
                 <div id="admin-hold-dl-group" class="inline-actions hidden">
                   <button id="dl-hold-txt-btn" type="button" class="secondary small">HOLD .TXT</button>
@@ -456,11 +456,11 @@
             </article>
           </div>
 
-          <article class="card">
+          <article id="activity-card" class="card hidden">
             <div class="card-header">
               <div>
-                <h3 id="activity-card-title" class="card-title">Recent Module Activity</h3>
-                <p class="card-subtitle">Latest sign-offs, holds, and verifications in your scope</p>
+                <h3 id="activity-card-title" class="card-title">Recent Clearance Activity</h3>
+                <p class="card-subtitle">Latest sign-offs, holds, and verifications</p>
               </div>
             </div>
             <ul id="dash-activity-list" class="activity-list"></ul>

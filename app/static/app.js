@@ -526,28 +526,26 @@ async function loadAnalyticsView() {
     el("office-bars-sub").textContent = "Completion across all four DNSC offices";
     el("activity-card-title").textContent = "Recent Campus Clearance Activity";
   } else if (scopeOffice === "registrar") {
-    el("analytics-heading").textContent = "Registrar — Campus Readiness Overview";
+    el("analytics-heading").textContent = "Registrar — Campus Overview";
     el("analytics-subtitle").textContent =
-      "Read-only clearance counts across all four offices (other offices' financial details hidden).";
+      "Campus-wide student clearance progress across all four DNSC offices.";
     el("kpi-rate-label").textContent = "Campus Readiness";
     el("kpi-hold-label").textContent = "Students with Holds";
     el("donut-card-title").textContent = "Campus Clearance Split";
     el("donut-card-sub").textContent = "All four offices cleared vs. pending";
-    el("office-bars-title").textContent = "Readiness by Office (Read-Only)";
+    el("office-bars-title").textContent = "Readiness by Office";
     el("office-bars-sub").textContent = "Cleared vs. hold counts across all four DNSC offices";
-    el("activity-card-title").textContent = "Recent Registrar Activity";
   } else {
     const modName = OFFICE_NAMES[scopeOffice] || scopeOffice;
     el("analytics-heading").textContent = `${modName} — Overview`;
     el("analytics-subtitle").textContent =
-      `Scoped strictly to ${modName} records and clearance activity.`;
+      `${modName} student clearance status and hold metrics.`;
     el("kpi-rate-label").textContent = `${modName} Clearance Rate`;
     el("kpi-hold-label").textContent = `${modName} Holds`;
     el("donut-card-title").textContent = `${modName} Split`;
     el("donut-card-sub").textContent = `Students cleared vs. on hold in ${modName}`;
     el("office-bars-title").textContent = `${modName} Completion`;
-    el("office-bars-sub").textContent = `Isolated module performance`;
-    el("activity-card-title").textContent = `Recent ${modName} Activity`;
+    el("office-bars-sub").textContent = "Cleared vs. hold summary";
   }
 
   el("kpi-rate").textContent = `${data.clearance_rate_pct}%`;
@@ -581,9 +579,19 @@ async function loadAnalyticsView() {
     el("kpi-third-foot").textContent = `${data.slips_issued} active QR slip(s) campus-wide`;
   }
 
-  el("kpi-audit-val").textContent = data.audit_chain_valid ? "VALID" : "ALERT";
-  el("kpi-audit-val").style.color = data.audit_chain_valid ? "var(--ok)" : "var(--hold)";
-  el("kpi-audit-foot").textContent = `${data.audit_entries_count} hash-chained ledger blocks`;
+  if (isAdmin) {
+    el("kpi-audit-label").textContent = "Audit Chain";
+    el("kpi-audit-val").textContent = data.audit_chain_valid ? "VALID" : "ALERT";
+    el("kpi-audit-val").style.color = data.audit_chain_valid ? "var(--ok)" : "var(--hold)";
+    el("kpi-audit-foot").textContent = `${data.audit_entries_count} hash-chained ledger blocks`;
+  } else {
+    el("kpi-audit-label").textContent = "Clearance Deadline";
+    el("kpi-audit-val").textContent = data.deadline.deadline_date;
+    el("kpi-audit-val").style.color = "var(--brand)";
+    el("kpi-audit-foot").textContent = `${data.deadline.working_days} working days remaining`;
+  }
+
+  el("activity-card").classList.toggle("hidden", !isAdmin);
 
   setDonutArc("dash-donut-arc", "dash-donut-pct", data.clearance_rate_pct, 45);
   const legend = el("dash-donut-legend");
@@ -1554,7 +1562,18 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   el("refresh-slip-btn").addEventListener("click", () => refreshStudentSlip());
-  el("print-slip-btn").addEventListener("click", () => window.print());
+  el("download-qr-btn").addEventListener("click", () => {
+    const src = el("slip-qr-img").src;
+    if (!src) return;
+    const code = (el("slip-short-code").textContent || "dnsc-clearance").trim();
+    const a = document.createElement("a");
+    a.href = src;
+    a.download = `${code}_qr.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showBanner(`QR code downloaded (${code}_qr.png).`);
+  });
 
   // Roster facets & filters
   for (const fp of document.querySelectorAll(".facet-pill")) {
