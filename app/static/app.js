@@ -1439,10 +1439,11 @@ function renderAccountView() {
 let deferredInstallPrompt = null;
 
 function updateInstallButtonVisibility() {
-  const installBtn = el("install-app-btn");
-  if (!installBtn) return;
-  const canInstall = state.user?.role === "student" && Boolean(deferredInstallPrompt);
-  installBtn.classList.toggle("hidden", !canInstall);
+  const canInstall = Boolean(deferredInstallPrompt);
+  const topBtn = el("install-app-btn");
+  const authBtn = el("auth-install-btn");
+  if (topBtn) topBtn.classList.toggle("hidden", !canInstall);
+  if (authBtn) authBtn.classList.toggle("hidden", !canInstall);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1542,7 +1543,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     navigator.serviceWorker.register("/sw.js").catch(() => {});
   }
 
-  const installBtn = el("install-app-btn");
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
@@ -1552,13 +1552,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     deferredInstallPrompt = null;
     updateInstallButtonVisibility();
   });
-  installBtn?.addEventListener("click", async () => {
-    if (state.user?.role !== "student" || !deferredInstallPrompt) return;
+  const handleInstallClick = async () => {
+    if (!deferredInstallPrompt) return;
     deferredInstallPrompt.prompt();
     await deferredInstallPrompt.userChoice.catch(() => {});
     deferredInstallPrompt = null;
     updateInstallButtonVisibility();
-  });
+  };
+  el("install-app-btn")?.addEventListener("click", handleInstallClick);
+  el("auth-install-btn")?.addEventListener("click", handleInstallClick);
 
   window.addEventListener("storage", (e) => {
     if (e.key === "color-scheme") {

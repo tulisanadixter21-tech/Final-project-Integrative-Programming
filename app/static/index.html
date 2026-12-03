@@ -49,9 +49,12 @@
 
       <!-- Right Sign-In Form Panel -->
       <div class="auth-form-panel">
-        <div>
-          <h2 id="login-heading" class="auth-form-title">Sign in</h2>
-          <p class="auth-form-lead">Enter your Student ID or Office credentials to continue.</p>
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:0.75rem;">
+          <div>
+            <h2 id="login-heading" class="auth-form-title">Sign in</h2>
+            <p class="auth-form-lead">Enter your Student ID or Office credentials to continue.</p>
+          </div>
+          <button id="auth-install-btn" type="button" class="secondary small hidden" style="flex-shrink:0;">Install App</button>
         </div>
 
         <form id="login-form" method="POST" action="/api/auth/login">
