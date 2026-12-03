@@ -252,7 +252,12 @@
 
           <div class="card" style="margin-block-end: 1.25rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;">
             <div style="display:flex; align-items:center; gap:0.85rem; min-inline-size:0;">
-              <div id="st-card-avatar" class="avatar-circle" style="inline-size:46px; block-size:46px; font-size:1.05rem;">S</div>
+              <div id="st-card-avatar" aria-hidden="true" style="inline-size:50px; block-size:50px; border-radius:999px; background:var(--brand-soft, #e7f3ec); color:var(--brand, #0b4627); display:flex; align-items:center; justify-content:center; flex-shrink:0; border:1.5px solid color-mix(in srgb, var(--brand, #0b4627) 25%, transparent);">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
+              </div>
               <div style="min-inline-size:0;">
                 <h2 id="st-card-name" style="margin:0; font-size:1.15rem; font-weight:800; color:var(--text);">—</h2>
                 <p id="st-card-meta" class="field-hint" style="margin:0.15rem 0 0;">—</p>

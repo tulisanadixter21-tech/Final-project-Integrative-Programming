@@ -374,7 +374,6 @@ function orderedStudentOffices(offices) {
 
 function renderStudentDashboard(data) {
   el("st-dash-subtitle").textContent = "Your clearance status and office sign-off progress.";
-  el("st-card-avatar").textContent = getInitials(data.full_name, "S");
   el("st-card-name").textContent = data.full_name;
   el("st-card-id").textContent = data.student_id;
   el("st-card-meta").textContent = `${data.program_name} · Year ${data.year_level}`;
