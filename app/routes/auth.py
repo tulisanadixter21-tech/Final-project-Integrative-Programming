@@ -28,6 +28,14 @@ QUICK_STAFF_PRESETS = {
     "staff_osa": "osa_staff",
 }
 QUICK_STUDENT_PRESETS = {"student_cleared", "student_hold"}
+PINNED_QUICK_HOLD_STUDENTS = {
+    "": "2026-45942",       # Aquino, Ana L. (CRIM)
+    "CRIM": "2026-45942",   # Aquino, Ana L.
+    "IT": "2023-31976",     # Aquino, Jose E.
+    "IS": "2024-45481",     # Dela Cruz, Mark C.
+    "AGRI": "2023-65779",   # Aquino, Angelica S.
+    "EDMATH": "2025-29266", # Bautista, Kevin P.
+}
 
 
 class LoginRequest(BaseModel):
@@ -78,12 +86,21 @@ def _find_quick_student_user(
     seed_pw: str,
     program_code: Optional[str] = None,
 ) -> Optional[sqlite3.Row]:
+    clean_prog = (program_code or "").strip().upper()
+    if not want_cleared and clean_prog in PINNED_QUICK_HOLD_STUDENTS:
+        pinned_id = PINNED_QUICK_HOLD_STUDENTS[clean_prog]
+        pinned_user = conn.execute(
+            "SELECT * FROM users WHERE username = ? AND role = 'student'",
+            (pinned_id,),
+        ).fetchone()
+        if pinned_user is not None and verify_password(seed_pw, pinned_user["password_hash"]):
+            return pinned_user
+
     summaries = list_all_clearances(conn)
     if not want_cleared:
         # Prefer an ENROLLED student on HOLD so office holds are clearly illustrated, then fallback.
         summaries.sort(key=lambda s: 0 if s.get("registrar_status") == "ENROLLED" else 1)
 
-    clean_prog = (program_code or "").strip().upper()
     target_status = "CLEARED" if want_cleared else "HOLD"
     for summary in summaries:
         if summary["overall_status"] != target_status:

@@ -578,3 +578,37 @@ def test_unique_persistent_qr_slip_and_smart_handoff_revert(client):
     assert reset_res.status_code == 200
     assert reset_res.json()["reset"] is True
 
+
+def test_quick_login_hold_sticks_to_same_student_after_clearing(client, monkeypatch):
+    monkeypatch.setenv("ENABLE_QUICK_LOGIN", "1")
+    acct_hdr = {"Authorization": f"Bearer {_login(client, 'acct_staff')}"}
+    reg_hdr = {"Authorization": f"Bearer {_login(client, 'reg_staff')}"}
+
+    first = client.post("/api/auth/quick-login", json={"preset": "student_hold"}).json()
+    sid = first["user"]["student_id"]
+    assert sid == "2026-45942"
+
+    # Clear Accounting & Registrar for this student so they become CLEARED overall
+    assert (
+        client.post(
+            f"/api/staff/clearances/{sid}",
+            headers=acct_hdr,
+            json={"office": "accounting", "status": "CLEARED", "reason": "Paid"},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            f"/api/staff/clearances/{sid}",
+            headers=reg_hdr,
+            json={"office": "registrar", "status": "CLEARED", "reason": "Final sign-off"},
+        ).status_code
+        == 200
+    )
+
+    # Clicking Student · Not Cleared again still logs into the exact same student (now CLEARED!)
+    second = client.post("/api/auth/quick-login", json={"preset": "student_hold"}).json()
+    assert second["user"]["student_id"] == sid
+    me = client.get("/api/clearance/me", headers={"Authorization": f"Bearer {second['access_token']}"}).json()
+    assert me["overall_status"] == "CLEARED"
+
