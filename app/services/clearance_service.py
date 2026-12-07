@@ -114,6 +114,27 @@ def refresh_registrar_handoff_for_student(
         )
 
 
+def sync_all_registrar_handoffs(
+    conn: sqlite3.Connection,
+    actor_username: str = "system_gate",
+) -> None:
+    """Revoke slips on newly imported holds and synchronize Registrar handoff states across all students."""
+    held_rows = conn.execute(
+        """
+        SELECT DISTINCT student_id, office, reason
+        FROM clearances
+        WHERE office IN ('library', 'accounting', 'student_affairs')
+          AND status != 'CLEARED'
+        """
+    ).fetchall()
+    for hr in held_rows:
+        revoke_student_slips(conn, hr["student_id"], f"{hr['office']}: {hr['reason']}")
+
+    student_rows = conn.execute("SELECT student_id FROM students").fetchall()
+    for sr in student_rows:
+        refresh_registrar_handoff_for_student(conn, sr["student_id"], actor_username=actor_username)
+
+
 def revoke_student_slips(conn: sqlite3.Connection, student_id: str, reason: str) -> None:
     """Revoke any previously active QR clearance slips when a hold is placed."""
     conn.execute(

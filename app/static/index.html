@@ -595,7 +595,7 @@
         <section id="view-office-tool" class="hidden" aria-labelledby="office-tool-heading">
           <div class="page-header">
             <div>
-              <h1 id="office-tool-heading" class="page-title">Office Module Workspace</h1>
+              <h1 id="office-tool-heading" class="page-title">Office Workspace</h1>
               <p id="office-tool-subtitle" class="page-subtitle">Dedicated operations for your assigned DNSC office.</p>
             </div>
           </div>
@@ -740,9 +740,9 @@
                   </label>
                 </div>
                 <div class="inline-actions">
-                  <button id="reg-exp-csv" type="button">Export CSV</button>
-                  <button id="reg-exp-json" type="button" class="secondary">Export JSON</button>
-                  <button id="reg-exp-xml" type="button" class="secondary">Export XML</button>
+                  <button id="reg-exp-csv" type="button">Download CSV</button>
+                  <button id="reg-exp-json" type="button" class="secondary">Download JSON</button>
+                  <button id="reg-exp-xml" type="button" class="secondary">Download XML</button>
                 </div>
               </div>
             </div>
@@ -902,7 +902,7 @@
             <form id="upload-import-form" class="card">
               <h3 class="card-title">Import Office Export (XML / CSV)</h3>
               <p class="card-subtitle" style="margin-block-end:0.9rem;">
-                Upload a Library XML or Accounting CSV file together with its signed manifest
+                Upload a Library XML or Accounting CSV file together with its verification manifest (.manifest.json)
               </p>
               <div class="form-group">
                 <label for="upload-data-file">Export File (.xml or .csv) <span aria-hidden="true">*</span></label>
@@ -976,8 +976,8 @@
             </div>
 
             <div class="card">
-              <h3 class="card-title">Manifest Verification Log</h3>
-              <p class="card-subtitle" style="margin-block-end:0.75rem;">Accepted vs. rejected export manifests</p>
+              <h3 class="card-title">Import History</h3>
+              <p class="card-subtitle" style="margin-block-end:0.75rem;">Accepted vs. rejected export batches</p>
               <div class="table-wrapper responsive-stack" tabindex="0" role="region" aria-labelledby="manifest-table-caption">
                 <table>
                   <caption id="manifest-table-caption" class="visually-hidden">Manifest history</caption>

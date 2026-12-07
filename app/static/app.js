@@ -392,6 +392,7 @@ function renderStudentDashboard(data) {
 
   const stepper = el("st-stepper");
   stepper.replaceChildren();
+  const remainingPrereqs = offices.filter((o) => o.office !== "registrar" && o.status !== "CLEARED").length;
   offices.forEach((off, idx) => {
     const waitingPrereqs = off.office === "registrar" && !prereqsCleared;
     const done = off.status === "CLEARED" && !waitingPrereqs;
@@ -407,7 +408,14 @@ function renderStudentDashboard(data) {
     nm.textContent = off.office === "registrar" ? "Registrar (Final)" : OFFICE_NAMES[off.office] || off.office;
     const st = document.createElement("div");
     st.className = "field-hint";
-    st.textContent = done ? "Cleared" : waitingPrereqs ? "Awaiting 3 offices" : "On Hold";
+    const readyForSignoff = off.office === "registrar" && prereqsCleared && off.status !== "CLEARED" && (off.reason || "").includes("Ready for Final");
+    st.textContent = done
+      ? "Cleared"
+      : waitingPrereqs
+        ? `Awaiting ${remainingPrereqs} office${remainingPrereqs === 1 ? "" : "s"}`
+        : readyForSignoff
+          ? "Ready for sign-off"
+          : "On Hold";
     txt.append(nm, st);
     node.append(circle, txt);
     stepper.appendChild(node);
@@ -1504,7 +1512,7 @@ function renderAccountView() {
     appendDetailRow(dl, "Access Isolation", `Restricted to ${OFFICE_NAMES[staffOffice] || staffOffice} records`);
   } else {
     appendDetailRow(dl, "Account Role", "Hub Administrator");
-    appendDetailRow(dl, "Assigned Scope", "All 4 DNSC Offices & Audit Ledger");
+    appendDetailRow(dl, "Assigned Scope", "All 4 DNSC Offices (Administration)");
   }
 
   el("current-pw-input").value = "";
@@ -1557,7 +1565,7 @@ async function enterWorkspace() {
     el("topbar-app-name").textContent = "DNSC e-Clearance Hub";
   } else if (isStaff) {
     const meta = MODULE_META[staffOffice] || MODULE_META.registrar;
-    el("sidebar-brand-sub").textContent = OFFICE_NAMES[staffOffice] || "Office Module";
+    el("sidebar-brand-sub").textContent = OFFICE_NAMES[staffOffice] || "DNSC Office";
     el("sidebar-module-pill").textContent = meta.pill;
     el("topbar-app-name").textContent = `DNSC e-Clearance Hub · ${meta.moduleTitle}`;
     el("nav-analytics-label").textContent = meta.analyticsNav;

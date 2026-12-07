@@ -12,7 +12,7 @@ from app.clients.registrar_client import RegistrarClient, RegistrarClientError, 
 from app.config import BASE_DIR, Settings
 from app.deps import get_app_settings, get_db, require_roles
 from app.security import ManifestError, verify_audit_chain, verify_import_manifest
-from app.services.clearance_service import sync_registrar_prerequisite_holds
+from app.services.clearance_service import sync_all_registrar_handoffs, sync_registrar_prerequisite_holds
 from scripts.daily_hold_summary import generate_hold_summary
 from scripts.process_drop_folder import process_drop_folder
 from scripts.seed_demo import seed_users
@@ -65,6 +65,7 @@ def sync_registrar(
         )
 
     sync_stats = sync_students_to_db(conn, students, actor_username=user["sub"], actor_role=user["role"])
+    sync_registrar_prerequisite_holds(conn, actor_username=user["sub"])
     seed_pw = os.environ.get("SEED_DEFAULT_PASSWORD", "")
     seeded = seed_users(conn, seed_pw) if seed_pw else {"staff_admin_created": 0, "students_created": 0}
     deadline = get_or_refresh_deadline(
@@ -90,6 +91,8 @@ def run_imports(
         log_dir=settings.log_dir,
         actor_username=user["sub"],
     )
+    if result.get("processed"):
+        sync_all_registrar_handoffs(conn, actor_username=user["sub"])
     return result
 
 
@@ -163,6 +166,8 @@ async def upload_and_import(
         log_dir=settings.log_dir,
         actor_username=user["sub"],
     )
+    if result.get("processed"):
+        sync_all_registrar_handoffs(conn, actor_username=user["sub"])
     return result
 
 

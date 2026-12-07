@@ -382,6 +382,14 @@ def test_strict_office_module_isolation(client):
     assert client.get("/api/admin/audit-log", headers=lib_hdr).status_code == 403
 
     # 5. Counter QR slip verification redacts other offices' private financial remarks
+    assert (
+        client.post(
+            "/api/staff/clearances/2025-40073",
+            headers=reg_hdr,
+            json={"office": "registrar", "status": "CLEARED", "reason": "Final sign-off"},
+        ).status_code
+        == 200
+    )
     student_hdr = {"Authorization": f"Bearer {_login(client, '2025-40073')}"}
     slip = client.get("/api/clearance/slip", headers=student_hdr).json()
     client.post(
