@@ -21,6 +21,7 @@ from app.services.clearance_service import list_all_clearances
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 QUICK_STAFF_PRESETS = {
+    "admin": "hub_admin",
     "staff": "reg_staff",
     "staff_registrar": "reg_staff",
     "staff_library": "lib_staff",

@@ -223,8 +223,8 @@ def test_quick_login_presets_and_controls(client, seeded_db, monkeypatch):
 
     monkeypatch.setenv("ENABLE_QUICK_LOGIN", "1")
 
-    # Disallowed/admin/SQLi presets rejected by allow-list
-    for bad in ("hub_admin", "admin", "student_cleared' OR 1=1--"):
+    # Disallowed/SQLi presets rejected by allow-list
+    for bad in ("unknown_role", "superadmin", "student_cleared' OR 1=1--"):
         assert client.post("/api/auth/quick-login", json={"preset": bad}).status_code == 400
 
     # Import drop files so some students become fully CLEARED and others stay on HOLD
@@ -263,6 +263,11 @@ def test_quick_login_presets_and_controls(client, seeded_db, monkeypatch):
         assert r.status_code == 200
         assert r.json()["user"]["role"] == "staff"
         assert r.json()["user"]["office"] == office
+
+    admin_q = client.post("/api/auth/quick-login", json={"preset": "admin"})
+    assert admin_q.status_code == 200
+    assert admin_q.json()["user"]["role"] == "admin"
+    assert admin_q.json()["user"]["username"] == "hub_admin"
 
     # Course-filtered not-cleared student quick sign-in
     it_hold = client.post("/api/auth/quick-login", json={"preset": "student_hold", "program_code": "IT"})
