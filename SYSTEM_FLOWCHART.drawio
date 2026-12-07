@@ -1,0 +1,113 @@
+<mxfile host="app.diagrams.net" modified="2026-12-07T08:00:00.000Z" agent="Antigravity" version="24.7.17">
+  <diagram id="dnsc-clearance-flow" name="DNSC e-Clearance Hub Flowchart">
+    <mxGraphModel dx="1420" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Title Banner -->
+        <mxCell id="title" value="DNSC e-Clearance Hub — End-to-End System Flowchart (IT312 Track A · Group of 5)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0b4627;strokeColor=#08351d;fontColor=#ffffff;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1500" height="50" as="geometry"/>
+        </mxCell>
+
+        <!-- External Sources -->
+        <mxCell id="src_reg" value="Registrar Mock API&#xa;(JSON · Masterlist)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f5ee;strokeColor=#0b4627;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="100" width="210" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="src_hol" value="Nager.Date Public API&#xa;(JSON · PH Holidays)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f5ee;strokeColor=#0b4627;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="310" y="100" width="210" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="src_lib" value="Main Library Export&#xa;(XML + .manifest.json)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f5ee;strokeColor=#0b4627;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="580" y="100" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="src_acct" value="Accounting &amp; Cashier Export&#xa;(CSV + .manifest.json)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f5ee;strokeColor=#0b4627;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="830" y="100" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="src_osa" value="Student Affairs (OSA)&#xa;Web Form (Equip &amp; Orgs)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f5ee;strokeColor=#0b4627;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="100" width="220" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- Ingestion & Security Verification -->
+        <mxCell id="sync_proc" value="Sync Students &amp; Compute&#xa;10-Working-Day Deadline" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#0b4627;" vertex="1" parent="1">
+          <mxGeometry x="170" y="200" width="240" height="60" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="hmac_check" value="Valid HMAC Manifest,&#xa;Non-Replayed, &amp; Valid Rows?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff8e1;strokeColor=#b7791f;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="690" y="190" width="240" height="90" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="reject_box" value="Reject File / Invalid Rows&#xa;Log to reject_log &amp; rejected/" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fdecec;strokeColor=#b91c1c;fontColor=#7f1d1d;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="990" y="205" width="230" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- Central SQLite Database -->
+        <mxCell id="db_hub" value="e-Clearance Hub Database (SQLite · Parameterized SQL)&#xa;Students · Per-Office Clearances · Issued Slips · Announcements · Hash-Chained Audit Ledger" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#0f2942;strokeColor=#0a1c2e;fontColor=#ffffff;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="450" y="330" width="660" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Auth & Role Router -->
+        <mxCell id="auth_login" value="User Login (Student / Staff / Admin)&#xa;PBKDF2-SHA256 + Signed Bearer Token (or Demo Quick Sign-In)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#334155;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="530" y="450" width="500" height="55" as="geometry"/>
+        </mxCell>
+
+        <!-- Role Portals -->
+        <mxCell id="role_staff" value="1. Prerequisite Offices (Parallel, Isolated)&#xa;• Library (Borrowers / Fines + Masked CSV/JSON)&#xa;• Accounting (Balances + Masked CSV/JSON)&#xa;• OSA (Equip &amp; Orgs Form + Masked CSV/JSON)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#0b4627;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="550" width="350" height="100" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="gate_check" value="All 3 Prerequisite Offices&#xa;CLEARED &amp; Student ENROLLED?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff8e1;strokeColor=#b7791f;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="470" y="545" width="250" height="105" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="reg_hold" value="Registrar Stays on HOLD&#xa;(&quot;Awaiting prerequisite offices&quot;)&#xa;Active QR Slip Revoked if Any" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fdecec;strokeColor=#b91c1c;fontColor=#7f1d1d;" vertex="1" parent="1">
+          <mxGeometry x="475" y="695" width="240" height="75" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="reg_ready" value="2. Office of the Registrar (Final Gate)&#xa;• Status: &quot;Ready for Final Registrar Sign-Off&quot;&#xa;• Final Approval · Verify Slip · Masked Bulletin&#xa;• CSV/JSON/XML Exports · Post Announcements" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f5ee;strokeColor=#0b4627;fontStyle=1;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="780" y="550" width="340" height="100" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="role_admin" value="Hub Admin Console (hub_admin)&#xa;• Full 4-Office Roster &amp; Campus Analytics&#xa;• Daily Hold Summary (.txt / .json) &amp; Tamper Test&#xa;• Audit Ledger Integrity Check &amp; Reset Demo Data" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#0f2942;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="550" width="350" height="100" as="geometry"/>
+        </mxCell>
+
+        <!-- Student Outcome -->
+        <mxCell id="all_cleared" value="All 4 Offices&#xa;CLEARED?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff8e1;strokeColor=#b7791f;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="860" y="695" width="180" height="85" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="qr_locked" value="Student Portal: QR Slip LOCKED&#xa;Shows Hold Reasons &amp; PH Holiday Deadline" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fdecec;strokeColor=#b91c1c;fontColor=#7f1d1d;" vertex="1" parent="1">
+          <mxGeometry x="490" y="840" width="280" height="65" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="qr_active" value="Student Portal: Unique QR Slip ACTIVE&#xa;Short Code (DNSC-XXXX-XXXX) + Expiry + Download QR PNG" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0b4627;strokeColor=#08351d;fontColor=#ffffff;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="830" y="840" width="360" height="65" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="verify_end" value="Registrar Verify Slip (Camera / Code Scan)&#xa;Confirms VALID or Catches REVOKED / Expired Slips" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f5ee;strokeColor=#0b4627;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="830" y="950" width="360" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- Edges -->
+        <mxCell id="e1" edge="1" parent="1" source="src_reg" target="sync_proc" style="edgeStyle=orthogonalEdgeStyle;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="src_hol" target="sync_proc" style="edgeStyle=orthogonalEdgeStyle;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="sync_proc" target="db_hub" style="edgeStyle=orthogonalEdgeStyle;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="src_lib" target="hmac_check" style="edgeStyle=orthogonalEdgeStyle;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="src_acct" target="hmac_check" style="edgeStyle=orthogonalEdgeStyle;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" value="No" edge="1" parent="1" source="hmac_check" target="reject_box" style="edgeStyle=orthogonalEdgeStyle;html=1;fontStyle=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e7" value="Yes" edge="1" parent="1" source="hmac_check" target="db_hub" style="edgeStyle=orthogonalEdgeStyle;html=1;fontStyle=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="src_osa" target="db_hub" style="edgeStyle=orthogonalEdgeStyle;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="db_hub" target="auth_login" style="edgeStyle=orthogonalEdgeStyle;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e10" edge="1" parent="1" source="auth_login" target="role_staff" style="edgeStyle=orthogonalEdgeStyle;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e11" edge="1" parent="1" source="auth_login" target="role_admin" style="edgeStyle=orthogonalEdgeStyle;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e12" edge="1" parent="1" source="role_staff" target="gate_check" style="edgeStyle=orthogonalEdgeStyle;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e13" value="No" edge="1" parent="1" source="gate_check" target="reg_hold" style="edgeStyle=orthogonalEdgeStyle;html=1;fontStyle=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e14" value="Yes" edge="1" parent="1" source="gate_check" target="reg_ready" style="edgeStyle=orthogonalEdgeStyle;html=1;fontStyle=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e15" edge="1" parent="1" source="reg_ready" target="all_cleared" style="edgeStyle=orthogonalEdgeStyle;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e16" value="No" edge="1" parent="1" source="all_cleared" target="qr_locked" style="edgeStyle=orthogonalEdgeStyle;html=1;fontStyle=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e17" value="Yes" edge="1" parent="1" source="all_cleared" target="qr_active" style="edgeStyle=orthogonalEdgeStyle;html=1;fontStyle=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e18" edge="1" parent="1" source="qr_active" target="verify_end" style="edgeStyle=orthogonalEdgeStyle;html=1;"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
