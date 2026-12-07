@@ -828,7 +828,16 @@ function renderRosterRows() {
     : `${OFFICE_NAMES[staffOffice] || "Office"} Status`;
   el("roster-detail-th").textContent = isAdmin ? "Offices" : "Remarks";
 
-  for (const st of filtered) {
+  const rows = [...filtered];
+  if (!isAdmin && staffOffice === "registrar") {
+    rows.sort((a, b) => {
+      const aReady = (a.offices?.[0]?.reason || "").includes("Ready for Final Registrar Sign-Off") ? 0 : 1;
+      const bReady = (b.offices?.[0]?.reason || "").includes("Ready for Final Registrar Sign-Off") ? 0 : 1;
+      return aReady - bReady;
+    });
+  }
+
+  for (const st of rows) {
     const tr = document.createElement("tr");
     tr.className = "clickable-row";
 
@@ -1933,6 +1942,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     try {
       const res = await apiFetch("/api/admin/run-imports", { method: "POST" });
       showBanner(`Processed ${res.processed.length} file(s), rejected ${res.rejected_files.length}.`);
+      await loadAdminCenter();
+    } catch (err) {
+      showBanner(err.message, true);
+    }
+  });
+
+  el("reset-demo-btn")?.addEventListener("click", async () => {
+    try {
+      const res = await apiFetch("/api/admin/reset-demo", { method: "POST" });
+      showBanner(`Demo data reset (${res.students_synced} students restored).`);
       await loadAdminCenter();
     } catch (err) {
       showBanner(err.message, true);

@@ -140,6 +140,38 @@ def get_clearance_slip(
         working_days=settings.clearance_working_days,
         timeout_seconds=settings.registrar_timeout_seconds,
     )
+
+    existing = conn.execute(
+        """
+        SELECT short_code, token, overall_status, deadline_date, issued_at
+        FROM issued_slips
+        WHERE student_id = ? AND revoked = 0
+        ORDER BY issued_at DESC
+        LIMIT 1
+        """,
+        (clean_id,),
+    ).fetchone()
+    if existing is not None:
+        try:
+            verify_clearance_slip_token(existing["token"], settings.slip_hmac_key)
+            slip = {
+                "token": existing["token"],
+                "short_code": existing["short_code"],
+                "student_id": clean_id,
+                "overall_status": existing["overall_status"],
+                "deadline_date": existing["deadline_date"],
+            }
+            return {
+                **slip,
+                "full_name": summary["full_name"],
+                "program_code": summary["program_code"],
+                "year_level": summary["year_level"],
+                "offices": summary["offices"],
+                "qr_image_data_url": _render_qr_base64(slip["token"]),
+            }
+        except AuthError:
+            pass
+
     slip = issue_clearance_slip(
         student_id=clean_id,
         overall_status=summary["overall_status"],

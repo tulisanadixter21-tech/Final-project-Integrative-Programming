@@ -59,6 +59,61 @@ def sync_registrar_prerequisite_holds(
     return updated
 
 
+def refresh_registrar_handoff_for_student(
+    conn: sqlite3.Connection,
+    student_id: str,
+    actor_username: str = "sequential_gate",
+) -> None:
+    """Keep Registrar status/reason in sync after prerequisite office changes."""
+    st = conn.execute(
+        "SELECT registrar_status FROM students WHERE student_id = ?",
+        (student_id,),
+    ).fetchone()
+    if st is None or str(st["registrar_status"]).upper() != "ENROLLED":
+        return
+
+    reg_row = conn.execute(
+        "SELECT status, reason FROM clearances WHERE student_id = ? AND office = 'registrar'",
+        (student_id,),
+    ).fetchone()
+    if reg_row is None:
+        return
+
+    pending = conn.execute(
+        """
+        SELECT office FROM clearances
+        WHERE student_id = ?
+          AND office IN ('library', 'accounting', 'student_affairs')
+          AND status != 'CLEARED'
+        """,
+        (student_id,),
+    ).fetchall()
+    now = utc_now_iso()
+    if pending:
+        pending_names = ", ".join(PREREQ_OFFICE_LABELS.get(p["office"], p["office"]) for p in pending)
+        reason = f"Awaiting prerequisite office clearances: {pending_names}"
+        conn.execute(
+            """
+            UPDATE clearances
+            SET status = 'HOLD', reason = ?, source_ref = 'sequential_gate', updated_by = ?, updated_at = ?
+            WHERE student_id = ? AND office = 'registrar'
+            """,
+            (reason, actor_username, now, student_id),
+        )
+    elif reg_row["status"] != "CLEARED":
+        conn.execute(
+            """
+            UPDATE clearances
+            SET reason = 'Ready for Final Registrar Sign-Off',
+                source_ref = 'sequential_gate',
+                updated_by = ?,
+                updated_at = ?
+            WHERE student_id = ? AND office = 'registrar'
+            """,
+            (actor_username, now, student_id),
+        )
+
+
 def revoke_student_slips(conn: sqlite3.Connection, student_id: str, reason: str) -> None:
     """Revoke any previously active QR clearance slips when a hold is placed."""
     conn.execute(
@@ -257,6 +312,8 @@ def update_office_clearance(
     action = "SIGN_OFF" if clean_status == "CLEARED" else "HOLD"
     if clean_status == "HOLD":
         revoke_student_slips(conn, clean_id, f"{clean_office}: {clean_reason}")
+    if clean_office != "registrar":
+        refresh_registrar_handoff_for_student(conn, clean_id, actor_username=actor_username)
     append_audit_log(
         conn,
         actor_username=actor_username,
@@ -333,6 +390,7 @@ def upsert_student_affairs_entry(
         """,
         (clean_id, status, reason, actor_username, now),
     )
+    refresh_registrar_handoff_for_student(conn, clean_id, actor_username=actor_username)
 
     append_audit_log(
         conn,

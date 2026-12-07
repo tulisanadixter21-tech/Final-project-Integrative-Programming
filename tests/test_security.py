@@ -517,3 +517,56 @@ def test_registrar_announcements_and_student_visibility(client):
     deleted = client.delete(f"/api/staff/announcements/{ann_id}", headers=reg_hdr)
     assert deleted.status_code == 200
 
+
+def test_unique_persistent_qr_slip_and_smart_handoff_revert(client):
+    acct_hdr = {"Authorization": f"Bearer {_login(client, 'acct_staff')}"}
+    reg_hdr = {"Authorization": f"Bearer {_login(client, 'reg_staff')}"}
+    admin_hdr = {"Authorization": f"Bearer {_login(client, 'hub_admin')}"}
+
+    # Clear 2025-40073 across Accounting & Registrar (Library & OSA already cleared in starter)
+    client.post(
+        "/api/staff/clearances/2025-40073",
+        headers=acct_hdr,
+        json={"office": "accounting", "status": "CLEARED", "reason": "Paid"},
+    )
+    client.post(
+        "/api/staff/clearances/2025-40073",
+        headers=reg_hdr,
+        json={"office": "registrar", "status": "CLEARED", "reason": "Final sign-off"},
+    )
+    stu_hdr = {"Authorization": f"Bearer {_login(client, '2025-40073')}"}
+
+    # 1. Repeated /api/clearance/slip calls return the exact same unique short_code & token
+    s1 = client.get("/api/clearance/slip", headers=stu_hdr).json()
+    s2 = client.get("/api/clearance/slip", headers=stu_hdr).json()
+    assert s1["short_code"] == s2["short_code"]
+    assert s1["token"] == s2["token"]
+
+    # 2. New Accounting hold revokes slip AND reverts Registrar to HOLD
+    client.post(
+        "/api/staff/clearances/2025-40073",
+        headers=acct_hdr,
+        json={"office": "accounting", "status": "HOLD", "reason": "Late lab fee"},
+    )
+    me_held = client.get("/api/clearance/me", headers=stu_hdr).json()
+    reg_office = next(o for o in me_held["offices"] if o["office"] == "registrar")
+    assert reg_office["status"] == "HOLD"
+    assert "Accounting & Cashier" in reg_office["reason"]
+
+    # 3. Clearing Accounting updates Registrar reason to "Ready for Final Registrar Sign-Off"
+    client.post(
+        "/api/staff/clearances/2025-40073",
+        headers=acct_hdr,
+        json={"office": "accounting", "status": "CLEARED", "reason": "Paid"},
+    )
+    me_ready = client.get("/api/clearance/me", headers=stu_hdr).json()
+    reg_ready = next(o for o in me_ready["offices"] if o["office"] == "registrar")
+    assert reg_ready["status"] == "HOLD"
+    assert reg_ready["reason"] == "Ready for Final Registrar Sign-Off"
+
+    # 4. Reset demo data is admin-only
+    assert client.post("/api/admin/reset-demo", headers=reg_hdr).status_code == 403
+    reset_res = client.post("/api/admin/reset-demo", headers=admin_hdr)
+    assert reset_res.status_code == 200
+    assert reset_res.json()["reset"] is True
+

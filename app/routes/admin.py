@@ -12,6 +12,7 @@ from app.clients.registrar_client import RegistrarClient, RegistrarClientError, 
 from app.config import BASE_DIR, Settings
 from app.deps import get_app_settings, get_db, require_roles
 from app.security import ManifestError, verify_audit_chain, verify_import_manifest
+from app.services.clearance_service import sync_registrar_prerequisite_holds
 from scripts.daily_hold_summary import generate_hold_summary
 from scripts.process_drop_folder import process_drop_folder
 from scripts.seed_demo import seed_users
@@ -183,6 +184,62 @@ def run_tamper_test(
         return {"rejected": False, "file": csv_path.name, "reason": "Unexpectedly accepted"}
     except ManifestError as exc:
         return {"rejected": True, "file": csv_path.name, "reason": str(exc)}
+
+
+@router.post("/reset-demo")
+def reset_demo_data(
+    user: dict = Depends(require_roles("admin")),
+    conn: sqlite3.Connection = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+):
+    """Restore clean 40-student starter state for demonstrations and rater evaluations."""
+    starter_dir = BASE_DIR / "starter_kit"
+    students_file = starter_dir / "registrar_students.json"
+    if not students_file.exists():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Starter student dataset missing")
+
+    for table in (
+        "issued_slips",
+        "announcements",
+        "student_affairs_records",
+        "clearances",
+        "reject_log",
+        "processed_manifests",
+        "students",
+        "audit_log",
+    ):
+        conn.execute(f"DELETE FROM {table}")
+
+    students = json.loads(students_file.read_text(encoding="utf-8"))["students"]
+    sync_students_to_db(conn, students, actor_username=user["sub"], actor_role="admin")
+
+    seed_pw = os.environ.get("SEED_DEFAULT_PASSWORD", "")
+    if seed_pw:
+        seed_users(conn, seed_pw)
+
+    starter_drop = starter_dir / "drop_folder"
+    if starter_drop.exists():
+        settings.drop_folder_path.mkdir(parents=True, exist_ok=True)
+        for item in starter_drop.iterdir():
+            if item.is_file():
+                shutil.copy2(item, settings.drop_folder_path / item.name)
+        process_drop_folder(
+            drop_dir=settings.drop_folder_path,
+            conn=conn,
+            hmac_key=settings.import_hmac_key,
+            log_dir=settings.log_dir,
+            actor_username=user["sub"],
+        )
+
+    sync_registrar_prerequisite_holds(conn, actor_username=user["sub"])
+    get_or_refresh_deadline(
+        conn,
+        api_url=settings.holidays_api_url,
+        working_days=settings.clearance_working_days,
+        timeout_seconds=settings.registrar_timeout_seconds,
+        force_refresh=True,
+    )
+    return {"reset": True, "students_synced": len(students)}
 
 
 @router.get("/hold-summary")
