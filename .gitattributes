@@ -1,0 +1,2 @@
+# Preserve exact byte-for-byte hashes on HMAC-signed starter kit files across Windows/Linux
+starter_kit/** -text

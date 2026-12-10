@@ -1,0 +1,27 @@
+# Environment & secrets (NEVER commit .env!)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# Runtime database, logs, and drop-folder archives
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+logs/
+drop_folder/archive/
+drop_folder/rejected/
+reports_out/
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
