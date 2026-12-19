@@ -11,6 +11,8 @@
     } catch {}
   </script>
   <meta name="theme-color" content="#0b4627">
+  <meta name="description" content="Davao del Norte State College integrated student clearance portal.">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="DNSC e-Clearance">
@@ -136,7 +138,7 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- AUTHENTICATED PORTAL FRAME (Deep Forest-Green Sidebar + White Header) -->
+  <!-- AUTHENTICATED PORTAL FRAME (Deep Forest-Green Sidebar + White Header!) -->
   <!-- ===================================================================== -->
   <div id="portal-view" class="app-frame hidden">
     <!-- Left Forest-Green Sidebar -->
@@ -524,11 +526,11 @@
             </div>
             <div class="inline-actions">
               <button id="open-osa-modal-btn" type="button" class="secondary small hidden">+ OSA Record</button>
-              <div id="registrar-export-group" class="inline-actions hidden">
-                <button id="export-csv-btn" type="button" class="secondary small">CSV</button>
-                <button id="export-json-btn" type="button" class="secondary small">JSON</button>
-                <button id="export-xml-btn" type="button" class="secondary small">XML</button>
-                <label style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.8rem;">
+              <div id="registrar-export-group" class="inline-actions hidden" role="group" aria-label="Export roster">
+              <button id="export-csv-btn" type="button" class="secondary small" title="Export roster as CSV">CSV</button>
+              <button id="export-json-btn" type="button" class="secondary small" title="Export roster as JSON">JSON</button>
+              <button id="export-xml-btn" type="button" class="secondary small" title="Export roster as XML">XML</button>
+              <label style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.8rem; white-space:nowrap;">
                   <input id="export-masked-chk" type="checkbox" checked> Mask IDs
                 </label>
               </div>
@@ -544,10 +546,10 @@
 
           <search>
             <div class="filter-bar">
-              <div class="form-group" style="flex:1.6;">
+              <div class="form-group" style="flex:1.6 1 220px;">
                 <label for="roster-search">Search Name or ID</label>
-                <input id="roster-search" type="search" placeholder="Search by student name or ID…"
-                       autocorrect="off" autocapitalize="none" spellcheck="false">
+                <input id="roster-search" type="search" placeholder="Search by student name or ID…" autocomplete="off" enterkeyhint="search"
+                      autocorrect="off" autocapitalize="none" spellcheck="false">
               </div>
               <div id="office-filter-group" class="form-group hidden">
                 <label for="filter-office">Office Focus</label>
@@ -574,7 +576,7 @@
           </search>
 
           <div id="bulk-toolbar" class="bulk-toolbar hidden">
-            <strong id="bulk-count-label">0 selected</strong>
+            <strong id="bulk-count-label" role="status" aria-live="polite">0 selected</strong>
             <div class="inline-actions">
               <button id="bulk-clear-btn" type="button" class="small">Bulk Sign Off</button>
               <button id="bulk-hold-btn" type="button" class="danger small">Bulk Hold</button>
@@ -582,7 +584,7 @@
             </div>
           </div>
 
-          <p id="roster-count-label" class="field-hint" style="margin-block-end: 0.6rem;"></p>
+          <p id="roster-count-label" class="field-hint" style="margin-block-end: 0.6rem;" role="status" aria-live="polite"></p>
 
           <div class="table-wrapper responsive-stack" tabindex="0" role="region" aria-labelledby="staff-table-caption">
             <table>
